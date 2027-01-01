@@ -208,16 +208,32 @@ internal interface StorageIndexDao {
                 fingerprint = image.sampledFingerprint,
                 scanGeneration = image.scanGeneration,
             )
-            if (candidates.size == 1 && candidates.single().identityKey != image.identityKey) {
-                deleteImage(candidates.single().identityKey)
+            val uniqueMove = candidates.singleOrNull()?.takeIf {
+                existingAtPath == null && it.identityKey != image.identityKey
             }
-            upsertImage(image)
+            if (uniqueMove != null) {
+                deleteImage(uniqueMove.identityKey)
+            }
+            val preservedImage = when {
+                existingAtPath != null -> image.copy(
+                    firstSeenAtEpochMillis = existingAtPath.firstSeenAtEpochMillis,
+                )
+                uniqueMove != null -> image.copy(
+                    firstSeenAtEpochMillis = uniqueMove.firstSeenAtEpochMillis,
+                )
+                else -> image
+            }
+            upsertImage(preservedImage)
         }
     }
 
     /** Called only after a fully completed scan of a still-mounted volume. */
     @Transaction
     suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
+        val activeScan = getScanState(volumeIdentityKey)
+        if (activeScan?.scanId != scanGeneration || activeScan.status != StorageScanStateEntity.RUNNING) {
+            return
+        }
         deleteStaleImages(volumeIdentityKey, scanGeneration)
         deleteStaleFolders(volumeIdentityKey, scanGeneration)
     }

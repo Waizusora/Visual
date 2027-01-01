@@ -33,3 +33,14 @@ This project is currently under active development. Entries are recorded after t
 - CI run #51 passed: All Files Access runtime integration, Kotlin unit tests, Android Debug build, Rust tests, Rust formatting, and Clippy.
 - CI run #61 passed: Storage volume discovery, Kotlin unit tests, Android Debug build, Rust tests, Rust formatting, and Clippy.
 - CI run #96 passed: Room 3 persistence, KSP schema generation, Kotlin unit tests, schema drift verification, Android Debug build, Rust tests, Rust formatting, and Clippy.
+
+## Unreleased
+
+### Added
+- Detect supported image formats from bounded file headers instead of relying on file extensions, including common raster formats, HEIF/AVIF, JPEG XL, SVG, PSD, ICO, and selected RAW signatures.
+- Add Room image and folder index entities with an explicit schema migration from version 1 to version 2.
+- Persist image candidates in bounded batches and use sampled content fingerprints for conservative unique-match move detection.
+
+### Changed
+- Connect storage scanning to the persistent image index and preserve first-seen timestamps when an image remains at the same path or is uniquely identified after a move.
+- Prune stale image and folder records only after a fully completed scan of a still-available volume; interrupted and failed scans retain previous index entries.

@@ -1,0 +1,421 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 2,
+    "identityHash": "07ce1614613832ca2a0c7bba86424f75",
+    "entities": [
+      {
+        "tableName": "storage_volumes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`identityKey` TEXT NOT NULL, `canonicalPath` TEXT NOT NULL, `uuid` TEXT, `isPrimary` INTEGER NOT NULL, `isRemovable` INTEGER NOT NULL, `isPersistentIdentity` INTEGER NOT NULL, `lastKnownState` TEXT NOT NULL, `isAvailable` INTEGER NOT NULL, `firstSeenAtEpochMillis` INTEGER NOT NULL, `lastSeenAtEpochMillis` INTEGER NOT NULL, `lastSuccessfulScanAtEpochMillis` INTEGER, PRIMARY KEY(`identityKey`))",
+        "fields": [
+          {
+            "fieldPath": "identityKey",
+            "columnName": "identityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "canonicalPath",
+            "columnName": "canonicalPath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "uuid",
+            "columnName": "uuid",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "isPrimary",
+            "columnName": "isPrimary",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isRemovable",
+            "columnName": "isRemovable",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isPersistentIdentity",
+            "columnName": "isPersistentIdentity",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastKnownState",
+            "columnName": "lastKnownState",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "isAvailable",
+            "columnName": "isAvailable",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeenAtEpochMillis",
+            "columnName": "firstSeenAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAtEpochMillis",
+            "columnName": "lastSeenAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSuccessfulScanAtEpochMillis",
+            "columnName": "lastSuccessfulScanAtEpochMillis",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "identityKey"
+          ]
+        }
+      },
+      {
+        "tableName": "storage_scan_states",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`volumeIdentityKey` TEXT NOT NULL, `scanId` TEXT NOT NULL, `status` TEXT NOT NULL, `startedAtEpochMillis` INTEGER NOT NULL, `finishedAtEpochMillis` INTEGER, `regularFilesVisited` INTEGER NOT NULL, `entriesSkipped` INTEGER NOT NULL, `inaccessibleEntries` INTEGER NOT NULL, `errorCategory` TEXT, PRIMARY KEY(`volumeIdentityKey`), FOREIGN KEY(`volumeIdentityKey`) REFERENCES `storage_volumes`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "volumeIdentityKey",
+            "columnName": "volumeIdentityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scanId",
+            "columnName": "scanId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "startedAtEpochMillis",
+            "columnName": "startedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "finishedAtEpochMillis",
+            "columnName": "finishedAtEpochMillis",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "regularFilesVisited",
+            "columnName": "regularFilesVisited",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "entriesSkipped",
+            "columnName": "entriesSkipped",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "inaccessibleEntries",
+            "columnName": "inaccessibleEntries",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "errorCategory",
+            "columnName": "errorCategory",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "volumeIdentityKey"
+          ]
+        },
+        "foreignKeys": [
+          {
+            "table": "storage_volumes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "volumeIdentityKey"
+            ],
+            "referencedColumns": [
+              "identityKey"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "image_folders",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`identityKey` TEXT NOT NULL, `volumeIdentityKey` TEXT NOT NULL, `relativePath` TEXT NOT NULL, `name` TEXT NOT NULL, `parentRelativePath` TEXT, `scanGeneration` TEXT NOT NULL, `lastSeenAtEpochMillis` INTEGER NOT NULL, PRIMARY KEY(`identityKey`), FOREIGN KEY(`volumeIdentityKey`) REFERENCES `storage_volumes`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "identityKey",
+            "columnName": "identityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeIdentityKey",
+            "columnName": "volumeIdentityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relativePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentRelativePath",
+            "columnName": "parentRelativePath",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "scanGeneration",
+            "columnName": "scanGeneration",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAtEpochMillis",
+            "columnName": "lastSeenAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "identityKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_image_folders_volumeIdentityKey",
+            "unique": false,
+            "columnNames": [
+              "volumeIdentityKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_folders_volumeIdentityKey` ON `${TABLE_NAME}` (`volumeIdentityKey`)"
+          },
+          {
+            "name": "index_image_folders_volumeIdentityKey_relativePath",
+            "unique": true,
+            "columnNames": [
+              "volumeIdentityKey",
+              "relativePath"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_image_folders_volumeIdentityKey_relativePath` ON `${TABLE_NAME}` (`volumeIdentityKey`, `relativePath`)"
+          },
+          {
+            "name": "index_image_folders_scanGeneration",
+            "unique": false,
+            "columnNames": [
+              "scanGeneration"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_folders_scanGeneration` ON `${TABLE_NAME}` (`scanGeneration`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "storage_volumes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "volumeIdentityKey"
+            ],
+            "referencedColumns": [
+              "identityKey"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "image_files",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`identityKey` TEXT NOT NULL, `volumeIdentityKey` TEXT NOT NULL, `folderIdentityKey` TEXT NOT NULL, `relativePath` TEXT NOT NULL, `displayName` TEXT NOT NULL, `format` TEXT NOT NULL, `byteSize` INTEGER NOT NULL, `modifiedAtEpochMillis` INTEGER NOT NULL, `sampledFingerprint` TEXT NOT NULL, `scanGeneration` TEXT NOT NULL, `firstSeenAtEpochMillis` INTEGER NOT NULL, `lastSeenAtEpochMillis` INTEGER NOT NULL, `width` INTEGER, `height` INTEGER, PRIMARY KEY(`identityKey`), FOREIGN KEY(`volumeIdentityKey`) REFERENCES `storage_volumes`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`folderIdentityKey`) REFERENCES `image_folders`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "identityKey",
+            "columnName": "identityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "volumeIdentityKey",
+            "columnName": "volumeIdentityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "folderIdentityKey",
+            "columnName": "folderIdentityKey",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "relativePath",
+            "columnName": "relativePath",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "displayName",
+            "columnName": "displayName",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "format",
+            "columnName": "format",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "byteSize",
+            "columnName": "byteSize",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "modifiedAtEpochMillis",
+            "columnName": "modifiedAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sampledFingerprint",
+            "columnName": "sampledFingerprint",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "scanGeneration",
+            "columnName": "scanGeneration",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "firstSeenAtEpochMillis",
+            "columnName": "firstSeenAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastSeenAtEpochMillis",
+            "columnName": "lastSeenAtEpochMillis",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "width",
+            "columnName": "width",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "height",
+            "columnName": "height",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "identityKey"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_image_files_volumeIdentityKey",
+            "unique": false,
+            "columnNames": [
+              "volumeIdentityKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_files_volumeIdentityKey` ON `${TABLE_NAME}` (`volumeIdentityKey`)"
+          },
+          {
+            "name": "index_image_files_folderIdentityKey",
+            "unique": false,
+            "columnNames": [
+              "folderIdentityKey"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_files_folderIdentityKey` ON `${TABLE_NAME}` (`folderIdentityKey`)"
+          },
+          {
+            "name": "index_image_files_scanGeneration",
+            "unique": false,
+            "columnNames": [
+              "scanGeneration"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_files_scanGeneration` ON `${TABLE_NAME}` (`scanGeneration`)"
+          },
+          {
+            "name": "index_image_files_volumeIdentityKey_byteSize_format_sampledFingerprint",
+            "unique": false,
+            "columnNames": [
+              "volumeIdentityKey",
+              "byteSize",
+              "format",
+              "sampledFingerprint"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_image_files_volumeIdentityKey_byteSize_format_sampledFingerprint` ON `${TABLE_NAME}` (`volumeIdentityKey`, `byteSize`, `format`, `sampledFingerprint`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "storage_volumes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "volumeIdentityKey"
+            ],
+            "referencedColumns": [
+              "identityKey"
+            ]
+          },
+          {
+            "table": "image_folders",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "folderIdentityKey"
+            ],
+            "referencedColumns": [
+              "identityKey"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '07ce1614613832ca2a0c7bba86424f75')"
+    ]
+  }
+}

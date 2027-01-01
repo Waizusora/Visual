@@ -18,7 +18,10 @@ internal class StorageImageIndexWriter(
 
     fun accept(volume: StorageVolumeDescriptor, path: Path, relativePath: String, scanId: String) {
         val format = ImageFormatDetector.detect(path) ?: return
-        val attributes = runCatching { java.nio.file.Files.readAttributes(path, java.nio.file.attribute.BasicFileAttributes::class.java) }.getOrNull() ?: return
+        val attributes = java.nio.file.Files.readAttributes(
+            path,
+            java.nio.file.attribute.BasicFileAttributes::class.java,
+        )
         if (!attributes.isRegularFile || attributes.size() <= 0L) return
 
         val normalized = relativePath.replace('\\', '/').trimStart('/')

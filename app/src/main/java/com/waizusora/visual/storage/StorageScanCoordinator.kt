@@ -16,8 +16,8 @@ import kotlinx.coroutines.withContext
 /**
  * Coordinates volume discovery, Room persistence, and filesystem traversal.
  *
- * The callback receives regular-file candidates. Image signature detection and
- * image/folder indexing are deliberately downstream responsibilities.
+ * Regular files are inspected by the bounded image index writer before the optional
+ * observer callback. Only recognized image signatures are persisted.
  */
 internal class StorageScanCoordinator(
     context: Context,
