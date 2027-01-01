@@ -25,8 +25,8 @@ internal object StorageTreeWalker {
 
     fun walk(
         root: Path,
-        onRegularFile: (absolutePath: Path, relativePath: String) -> Unit,
         shouldContinue: () -> Boolean = { true },
+        onRegularFile: (absolutePath: Path, relativePath: String) -> Unit,
     ): WalkResult {
         val normalizedRoot = root.toAbsolutePath().normalize()
         require(
