@@ -25,7 +25,7 @@ internal class StorageScanCoordinator(
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val appContext = context.applicationContext
-    private val scanMutex = Mutex()
+    private val scanMutex = PROCESS_SCAN_MUTEX
 
     enum class OutcomeStatus {
         COMPLETED,
@@ -68,11 +68,15 @@ internal class StorageScanCoordinator(
         for (volume in discovery.volumes) {
             currentCoroutineContext().ensureActive()
 
-            if (
-                !AllFilesAccessManager.hasAccess() ||
-                !StorageVolumeDiscovery.isStillAvailable(appContext, volume)
-            ) {
-                repository.markUnavailable(volume.identityKey, nowEpochMillis())
+            val accessBeforeScan = AllFilesAccessManager.hasAccess()
+            val availableBeforeScan = accessBeforeScan &&
+                StorageVolumeDiscovery.isStillAvailable(appContext, volume)
+            if (!availableBeforeScan) {
+                repository.markUnavailable(
+                    identityKey = volume.identityKey,
+                    nowEpochMillis = nowEpochMillis(),
+                    reason = if (accessBeforeScan) "unavailable" else "permission_required",
+                )
                 outcomes += VolumeOutcome(
                     identityKey = volume.identityKey,
                     status = OutcomeStatus.UNAVAILABLE,
@@ -136,7 +140,13 @@ internal class StorageScanCoordinator(
                     walkResult = walkResult,
                     errorCategory = errorCategory,
                 )
-                if (!volumeStillAvailable) {
+                if (!accessStillGranted) {
+                    repository.markUnavailable(
+                        identityKey = volume.identityKey,
+                        nowEpochMillis = nowEpochMillis(),
+                        reason = "permission_required",
+                    )
+                } else if (!volumeStillAvailable) {
                     repository.markUnavailable(volume.identityKey, nowEpochMillis())
                 }
 
@@ -159,7 +169,8 @@ internal class StorageScanCoordinator(
                 )
                 throw cancelled
             } catch (_: Exception) {
-                val volumeStillAvailable = AllFilesAccessManager.hasAccess() &&
+                val accessStillGranted = AllFilesAccessManager.hasAccess()
+                val volumeStillAvailable = accessStillGranted &&
                     StorageVolumeDiscovery.isStillAvailable(appContext, volume)
                 val failedWalk = walkResult.copy(
                     regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
@@ -173,13 +184,19 @@ internal class StorageScanCoordinator(
                         StorageScanStateEntity.INCOMPLETE
                     },
                     walkResult = failedWalk,
-                    errorCategory = if (volumeStillAvailable) {
-                        "filesystem_or_callback_error"
-                    } else {
-                        "volume_unavailable"
+                    errorCategory = when {
+                        !accessStillGranted -> "permission_revoked"
+                        !volumeStillAvailable -> "volume_unavailable"
+                        else -> "filesystem_or_callback_error"
                     },
                 )
-                if (!volumeStillAvailable) {
+                if (!accessStillGranted) {
+                    repository.markUnavailable(
+                        identityKey = volume.identityKey,
+                        nowEpochMillis = nowEpochMillis(),
+                        reason = "permission_required",
+                    )
+                } else if (!volumeStillAvailable) {
                     repository.markUnavailable(volume.identityKey, nowEpochMillis())
                 }
                 outcomes += VolumeOutcome(
@@ -218,6 +235,10 @@ internal class StorageScanCoordinator(
                 )
             }
         }
+    }
+
+    private companion object {
+        val PROCESS_SCAN_MUTEX = Mutex()
     }
 
     private fun emptyWalkResult() = StorageTreeWalker.WalkResult(
