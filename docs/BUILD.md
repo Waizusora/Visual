@@ -40,7 +40,7 @@ The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit t
 
 The Android CI job installs Google's official Android CLI from Google's stable APT repository and uses it to provision the Android platform, Build Tools, NDK, and platform-tools. Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow then invokes Gradle directly with `gradle :app:assembleDebug`; it does not require a Gradle Wrapper.
 
-The Android job prints the app's debug runtime dependency tree and Gradle plugin dependency tree for Gate 1 review. The Rust job prints Cargo metadata and the dependency/feature tree, then runs formatting, unit tests, and Clippy with warnings denied.
+The Android job prints the app's debug runtime dependency tree and Gradle plugin dependency tree for Gate 1 review, runs Kotlin local unit tests with `gradle :app:testDebugUnitTest`, and builds the debug APK. The Rust job prints Cargo metadata and the dependency/feature tree, then runs formatting, unit tests, and Clippy with warnings denied.
 
 The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
 
