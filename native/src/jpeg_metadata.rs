@@ -4,8 +4,8 @@
 //! source. Payload and segment-count limits bound memory and parser work.
 
 use crate::metadata_extensions::{
-    IccProfileMetadata, IptcIimMetadata, MetadataExtensionError, XmpMetadata,
-    inspect_icc_profile, parse_iptc_iim, parse_xmp_packet,
+    IccProfileMetadata, IptcIimMetadata, MetadataExtensionError, XmpMetadata, inspect_icc_profile,
+    parse_iptc_iim, parse_xmp_packet,
 };
 
 const XMP_IDENTIFIER: &[u8] = b"http://ns.adobe.com/xap/1.0/\0";
@@ -109,7 +109,9 @@ pub fn extract_jpeg_container_metadata(
         match marker {
             0xe1 if payload.starts_with(XMP_IDENTIFIER) => {
                 if result.xmp.is_some() {
-                    return Err(JpegMetadataError::InvalidJpeg("duplicate standard XMP packet"));
+                    return Err(JpegMetadataError::InvalidJpeg(
+                        "duplicate standard XMP packet",
+                    ));
                 }
                 let packet = &payload[XMP_IDENTIFIER.len()..];
                 if packet.len() > MAX_XMP_BYTES {
@@ -148,7 +150,10 @@ pub fn extract_jpeg_container_metadata(
                 *slot = Some(chunk.to_vec());
             }
             0xed if payload.starts_with(PHOTOSHOP_IDENTIFIER) => {
-                extract_photoshop_iptc(&payload[PHOTOSHOP_IDENTIFIER.len()..], &mut iptc_bytes)?;
+                extract_photoshop_iptc(
+                    &payload[PHOTOSHOP_IDENTIFIER.len()..],
+                    &mut iptc_bytes,
+                )?;
             }
             _ => {}
         }
@@ -210,7 +215,10 @@ fn extract_photoshop_iptc(
         ]) as usize;
         offset += 4;
         let padded_len = data_len + (data_len % 2);
-        if offset.checked_add(padded_len).is_none_or(|end| end > resources.len()) {
+        if offset
+            .checked_add(padded_len)
+            .is_none_or(|end| end > resources.len())
+        {
             return Err(JpegMetadataError::InvalidPhotoshopResource);
         }
         if resource_id == IPTC_RESOURCE_ID {
