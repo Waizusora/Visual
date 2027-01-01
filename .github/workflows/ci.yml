@@ -60,6 +60,9 @@ jobs:
       - name: Gradle plugin dependency tree
         run: gradle buildEnvironment
 
+      - name: Run Kotlin unit tests
+        run: gradle :app:testDebugUnitTest --stacktrace
+
       - name: Verify Android build
         run: gradle :app:assembleDebug --stacktrace
 
