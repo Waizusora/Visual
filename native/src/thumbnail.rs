@@ -27,9 +27,7 @@ pub fn generate_thumbnail(
     max_edge: u32,
 ) -> Result<Vec<u8>, ThumbnailError> {
     validate_edge(max_edge)?;
-    let decoded = ImageReader::open(path)?
-        .with_guessed_format()?
-        .decode()?;
+    let decoded = ImageReader::open(path)?.with_guessed_format()?.decode()?;
     encode_thumbnail(decoded, max_edge)
 }
 
