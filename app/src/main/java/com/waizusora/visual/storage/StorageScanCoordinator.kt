@@ -237,11 +237,9 @@ internal class StorageScanCoordinator(
         }
     }
 
-    private companion object {
-        val PROCESS_SCAN_MUTEX = Mutex()
-    }
-
     companion object {
+        private val PROCESS_SCAN_MUTEX = Mutex()
+
         fun create(context: Context): StorageScanCoordinator {
             val database = VisualDatabase.getInstance(context)
             return StorageScanCoordinator(
