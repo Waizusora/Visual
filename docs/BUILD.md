@@ -15,17 +15,19 @@
 | JDK | 17 |
 | Rust | stable channel |
 
-AGP 9.5.3 is the selected stable Android Gradle Plugin. AGP 9.5 requires Gradle 9.6.0 or newer; this project intentionally pins Gradle 9.9.4. Kotlin 2.5.0 remains the Kotlin and Compose compiler plugin version. Compatibility caveat: Kotlin 2.5.0 is fully tested only through Gradle 9.8.1 and AGP 9.4.1. Gradle 9.9.4 and AGP 9.5.3 are beyond that documented fully supported matrix. Kotlin documents that newer Gradle versions may still work, but can produce deprecation warnings or unsupported feature behavior. CI must verify this exact combination; do not treat the version matrix as fully supported until the build passes and warnings are reviewed.
+AGP 9.5.3 is the selected stable Android Gradle Plugin. AGP 9.5 requires Gradle 9.6.0 or newer; this project intentionally pins Gradle 9.9.4. Kotlin 2.5.0 remains the Kotlin and Compose compiler plugin version. Compatibility caveat: Kotlin 2.5.0 is fully tested only through Gradle 9.8.1 and AGP 9.4.1. Gradle 9.9.4 and AGP 9.5.3 are beyond that documented fully supported matrix. Kotlin documents that newer Gradle versions may still work, but can produce deprecation warnings or unsupported feature behavior. CI verifies this exact combination; passing CI does not expand Kotlin's official compatibility matrix. Review build warnings after dependency or toolchain changes.
 
 The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit targetSdk only as an explicit product decision.
 
 ## Dependency policy
 
 - Production dependencies must use stable GA releases only: no alpha, beta, RC, EAP, snapshots, or dynamic versions.
-- Pin versions through the version catalog.
+- Pin plugin and library versions through the Gradle version catalog; use the Compose BOM for Compose artifacts.
 - Before adding a native crate, audit its latest stable release, license, MSRV, Android ARM64 support, feature flags, transitive dependencies, and maintenance status.
 - Avoid duplicate parsers/decoders unless a tested format gap requires one.
 - Keep dependency updates isolated and run the full regression gates after upgrades.
+- Review Android runtime dependency trees, Gradle plugin dependency trees, and Rust feature trees in CI.
+- Record SPDX license identifiers and required notices for every direct and transitive production dependency before shipping. Do not infer a dependency's license from its repository host.
 
 ## Android platform configuration
 
@@ -36,11 +38,11 @@ The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit t
 
 ## GitHub Actions
 
-The Android CI job installs Google's official Android CLI from Google's stable APT repository. It uses `android sdk install` to provision the Android platform, Build Tools, NDK, and platform-tools, then invokes `android build :app@debug` for the Gradle debug target.
+The Android CI job installs Google's official Android CLI from Google's stable APT repository and uses it to provision the Android platform, Build Tools, NDK, and platform-tools. Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow then invokes Gradle directly with `gradle :app:assembleDebug`; it does not require a Gradle Wrapper.
 
-The Android CLI is installed from Google's stable APT repository and is used for Android SDK management and build orchestration. API 37.2 is provisioned as the `platforms/android-37.2` package (not `platforms/android-37`). Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
+The Android job prints the app's debug runtime dependency tree and Gradle plugin dependency tree for Gate 1 review. The Rust job prints Cargo metadata and the dependency/feature tree, then runs formatting, unit tests, and Clippy with warnings denied.
 
-The Rust CI job uses the stable Rust toolchain and runs formatting, unit tests, and Clippy with warnings denied.
+The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
 
 ## Gradle wrapper
 
