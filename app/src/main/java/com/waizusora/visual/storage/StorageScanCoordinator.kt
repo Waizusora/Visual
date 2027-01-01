@@ -1,0 +1,210 @@
+package com.waizusora.visual.storage
+
+import android.content.Context
+import java.nio.file.Path
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+
+/**
+ * Coordinates volume discovery, Room persistence, and filesystem traversal.
+ *
+ * The callback receives regular-file candidates. Image signature detection and
+ * image/folder indexing are deliberately downstream responsibilities.
+ */
+internal class StorageScanCoordinator(
+    context: Context,
+    private val repository: StorageVolumeRepository,
+    private val nowEpochMillis: () -> Long = System::currentTimeMillis,
+) {
+    private val appContext = context.applicationContext
+
+    enum class OutcomeStatus {
+        COMPLETED,
+        INCOMPLETE,
+        UNAVAILABLE,
+        FAILED,
+        CANCELLED,
+    }
+
+    data class VolumeOutcome(
+        val identityKey: String,
+        val status: OutcomeStatus,
+        val regularFilesVisited: Int,
+        val entriesSkipped: Int,
+        val inaccessibleEntries: Int,
+    )
+
+    data class BatchResult(
+        val discoveryStatus: StorageVolumeDiscovery.Status,
+        val outcomes: List<VolumeOutcome>,
+    )
+
+    suspend fun scan(
+        onRegularFile: (volume: StorageVolumeDescriptor, absolutePath: Path, relativePath: String) -> Unit = { _, _, _ -> },
+    ): BatchResult = withContext(Dispatchers.IO) {
+        val discovery = StorageVolumeDiscovery.discover(appContext)
+        repository.synchronizeDiscovery(discovery, nowEpochMillis())
+
+        if (discovery.status != StorageVolumeDiscovery.Status.READY) {
+            return@withContext BatchResult(
+                discoveryStatus = discovery.status,
+                outcomes = emptyList(),
+            )
+        }
+
+        val scanJob = currentCoroutineContext()[Job]
+        val outcomes = mutableListOf<VolumeOutcome>()
+
+        for (volume in discovery.volumes) {
+            currentCoroutineContext().ensureActive()
+
+            if (
+                !AllFilesAccessManager.hasAccess() ||
+                !StorageVolumeDiscovery.isStillAvailable(appContext, volume)
+            ) {
+                repository.markUnavailable(volume.identityKey, nowEpochMillis())
+                outcomes += VolumeOutcome(
+                    identityKey = volume.identityKey,
+                    status = OutcomeStatus.UNAVAILABLE,
+                    regularFilesVisited = 0,
+                    entriesSkipped = 0,
+                    inaccessibleEntries = 0,
+                )
+                continue
+            }
+
+            val scanId = UUID.randomUUID().toString()
+            val startedAt = nowEpochMillis()
+            repository.beginScan(volume, scanId, startedAt)
+
+            var walkResult = emptyWalkResult()
+            var emittedFiles = 0
+
+            try {
+                val root = Path.of(volume.canonicalPath)
+                walkResult = StorageTreeWalker.walk(
+                    root = root,
+                    onRegularFile = { absolutePath, relativePath ->
+                        emittedFiles++
+                        onRegularFile(volume, absolutePath, relativePath)
+                    },
+                    shouldContinue = {
+                        scanJob?.isActive != false &&
+                            AllFilesAccessManager.hasAccess() &&
+                            root.toFile().isDirectory &&
+                            root.toFile().canRead()
+                    },
+                )
+
+                currentCoroutineContext().ensureActive()
+                val accessStillGranted = AllFilesAccessManager.hasAccess()
+                val volumeStillAvailable = accessStillGranted &&
+                    StorageVolumeDiscovery.isStillAvailable(appContext, volume)
+                val completed = StorageScanCompletionPolicy.isComplete(
+                    walkResult = walkResult,
+                    hasStorageAccess = accessStillGranted,
+                    volumeStillAvailable = volumeStillAvailable,
+                )
+                val status = if (completed) {
+                    StorageScanStateEntity.COMPLETED
+                } else {
+                    StorageScanStateEntity.INCOMPLETE
+                }
+                val errorCategory = when {
+                    completed -> null
+                    !accessStillGranted -> "permission_revoked"
+                    !volumeStillAvailable -> "volume_unavailable"
+                    walkResult.inaccessibleEntries > 0 -> "inaccessible_entries"
+                    else -> "traversal_terminated"
+                }
+
+                repository.finishScan(
+                    volume = volume,
+                    scanId = scanId,
+                    status = status,
+                    finishedAtEpochMillis = nowEpochMillis(),
+                    walkResult = walkResult,
+                    errorCategory = errorCategory,
+                )
+                if (!volumeStillAvailable) {
+                    repository.markUnavailable(volume.identityKey, nowEpochMillis())
+                }
+
+                outcomes += VolumeOutcome(
+                    identityKey = volume.identityKey,
+                    status = if (completed) OutcomeStatus.COMPLETED else OutcomeStatus.INCOMPLETE,
+                    regularFilesVisited = walkResult.regularFilesVisited,
+                    entriesSkipped = walkResult.entriesSkipped,
+                    inaccessibleEntries = walkResult.inaccessibleEntries,
+                )
+            } catch (cancelled: CancellationException) {
+                finishWithoutCancellation(
+                    volume = volume,
+                    scanId = scanId,
+                    status = StorageScanStateEntity.CANCELLED,
+                    walkResult = walkResult.copy(
+                        regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
+                    ),
+                    errorCategory = "cancelled",
+                )
+                throw cancelled
+            } catch (_: Exception) {
+                finishWithoutCancellation(
+                    volume = volume,
+                    scanId = scanId,
+                    status = StorageScanStateEntity.FAILED,
+                    walkResult = walkResult.copy(
+                        regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
+                    ),
+                    errorCategory = "filesystem_or_callback_error",
+                )
+                outcomes += VolumeOutcome(
+                    identityKey = volume.identityKey,
+                    status = OutcomeStatus.FAILED,
+                    regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
+                    entriesSkipped = walkResult.entriesSkipped,
+                    inaccessibleEntries = walkResult.inaccessibleEntries,
+                )
+            }
+        }
+
+        BatchResult(
+            discoveryStatus = discovery.status,
+            outcomes = outcomes,
+        )
+    }
+
+    private suspend fun finishWithoutCancellation(
+        volume: StorageVolumeDescriptor,
+        scanId: String,
+        status: String,
+        walkResult: StorageTreeWalker.WalkResult,
+        errorCategory: String,
+    ) {
+        withContext(NonCancellable) {
+            runCatching {
+                repository.finishScan(
+                    volume = volume,
+                    scanId = scanId,
+                    status = status,
+                    finishedAtEpochMillis = nowEpochMillis(),
+                    walkResult = walkResult,
+                    errorCategory = errorCategory,
+                )
+            }
+        }
+    }
+
+    private fun emptyWalkResult() = StorageTreeWalker.WalkResult(
+        regularFilesVisited = 0,
+        entriesSkipped = 0,
+        inaccessibleEntries = 0,
+        terminatedEarly = false,
+    )
+}
