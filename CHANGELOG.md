@@ -57,6 +57,10 @@ This project is currently under active development. Entries are recorded after t
 - Prune stale image and folder records only after a fully completed scan of a still-available volume; interrupted and failed scans retain previous index entries.
 
 ### Added
+### Added
+- Added native XMP packet parsing with canonical serialization, IPTC-IIM parsing with dataset order and raw-byte preservation, and ICC profile header validation/inspection primitives.
+- Added Rust unit coverage for XMP parsing/canonicalization, IPTC-IIM dataset preservation, and invalid ICC profile handling. These are parser primitives only; container extraction, metadata persistence, and ICC color transforms remain pending.
+
 - Added a bounded background metadata extraction queue that schedules EXIF extraction for newly discovered or changed image files without blocking scan completion.
 - Added two-worker concurrency and a 256-item pending queue limit, with retry eligibility for deferred or failed extraction work on later scans.
 - Added incremental metadata reuse for unchanged image identity, size, modification time, and sampled fingerprint; existing metadata remains available while refresh is pending or fails.
@@ -68,3 +72,4 @@ This project is currently under active development. Entries are recorded after t
 
 ### Verified
 - CI run #120 passed: Android dependency audit, Kotlin unit tests, Room schema verification, Android Debug APK build for ARM64 and x86-64, Rust tests, formatting, and Clippy.
+- CI run #123 passed: Android dependency audit, Kotlin unit tests, Room schema verification, Android Debug APK build for ARM64 and x86-64, Rust tests (11 passed), Rust formatting, and Clippy.
