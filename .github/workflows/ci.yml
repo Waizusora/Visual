@@ -17,6 +17,9 @@ jobs:
   android:
     name: Android debug build
     runs-on: ubuntu-latest
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -47,13 +50,13 @@ jobs:
       - name: Install Android SDK packages
         run: |
           android --no-metrics sdk install \
-            platforms/android-37 \
+            platforms/android-37.2 \
             build-tools/36.0.0 \
             ndk/30.0.16248370 \
             platform-tools
 
       - name: Verify Android build
-        run: android --no-metrics build :app@debug -- --stacktrace
+        run: android --no-metrics --verbose build :app@debug -- --stacktrace
 
   rust:
     name: Rust tests and lint
