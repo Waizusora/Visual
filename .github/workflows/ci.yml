@@ -32,13 +32,27 @@ jobs:
         with:
           gradle-version: '9.9.4'
 
+      - name: Install Android CLI
+        run: |
+          curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
+            | sudo gpg --dearmor --yes -o /etc/apt/keyrings/google-android-cli.gpg
+          echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-android-cli.gpg] http://dl.google.com/android/cli/latest/debian/ stable main" \
+            | sudo tee /etc/apt/sources.list.d/android-cli.list
+          sudo apt-get update
+          sudo apt-get install --yes android-cli
+          android --version
+          android info
+
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-37.2" "build-tools;36.0.0" "ndk;30.0.16248370"
+          android sdk install \
+            platforms/android-37 \
+            build-tools/36.0.0 \
+            ndk/30.0.16248370 \
+            platform-tools
 
       - name: Verify Android build
-        run: gradle :app:assembleDebug --stacktrace
+        run: android build :app@debug -- --stacktrace
 
   rust:
     name: Rust tests and lint
