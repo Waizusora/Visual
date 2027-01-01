@@ -3,9 +3,10 @@
 ## Product constraints
 
 - Application ID: `com.waizusora.visual`
+- Minimum supported Android version: Android 11 (API 30).
 - Direct APK distribution.
-- All Files Access is the primary shared-storage access model; no legacy storage-permission fallback.
-- All Files Access is supported from Android 11 (API 30). Older API levels are reported as unsupported by the storage access gate.
+- All Files Access is the sole shared-storage access model; no legacy storage-permission fallback.
+- Devices below API 30 are unsupported and cannot install the app.
 - No MediaStore or SAF as primary indexing/file access.
 - Hidden files and directories are excluded; hidden directories prune their subtree.
 - Do not follow symlinks.
