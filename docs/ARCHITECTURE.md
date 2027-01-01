@@ -42,6 +42,18 @@
 - Rust owns image decoding, pixel processing, color transforms, metadata extraction, and rendering.
 - JNI is a narrow boundary; UI must not call JNI directly.
 
+## Storage volume persistence and scanner integration
+
+- Room 3.0.3 stores `StorageVolumeEntity` and the latest `StorageScanStateEntity`; the database schema starts at version 1 and is exported under `app/schemas`.
+- `StorageVolumeRepository` applies only successful discovery snapshots. Permission-required and discovery-failed results never mark previously known volumes unavailable.
+- Applying a valid snapshot is transactional: prior volumes are first marked unavailable, then currently readable volumes are upserted while preserving first-seen and last-successful-scan timestamps.
+- `StorageScanCoordinator` serializes scans per coordinator instance and coordinates discovery → Room snapshot → volume revalidation → `StorageTreeWalker` → persisted scan outcome.
+- Scan generations use a per-volume scan ID. A stale scan cannot overwrite the state of a newer generation.
+- A scan is complete only when traversal terminates normally, no entries were inaccessible, All Files Access remains granted, and the same volume identity and mount path remain available after traversal.
+- Permission revocation, removable-volume loss, inaccessible entries, cancellation, and callback failures produce non-success states. Incomplete scans never purge volume or file-index records.
+- The scanner currently emits regular-file candidates to a callback. File-signature validation, image indexing, folder aggregation, and file-level persistence are separate subsequent work; non-image files are not yet filtered at this boundary.
+- The database is introduced at schema version 1, so there is no prior app database to migrate. Destructive migration fallback is intentionally not enabled; future schema changes must add explicit migrations and commit the exported Room schema.
+
 ## Photo Viewer
 
 - Main viewer background is black in Light and Dark themes.
