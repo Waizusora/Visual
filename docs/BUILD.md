@@ -15,7 +15,7 @@
 | JDK | 17 |
 | Rust | stable channel |
 
-AGP 9.6.0 supersedes the requested AGP 9.5.2 because it is the newer stable release at initialization time. AGP 9.6.0 requires Gradle 9.9.3 or newer and provides built-in Kotlin support; Kotlin 2.5.0 is used for the Compose compiler plugin.
+AGP 9.6.0 supersedes the requested AGP 9.5.2 because it is the newer stable release at initialization time. AGP 9.6.0 requires Gradle 9.9.3 or newer and provides built-in Kotlin support; Kotlin 2.5.0 is used for the Compose compiler plugin. Compatibility watch: Kotlin 2.5.0's documented fully supported Gradle range ends at 9.8.1, while this project uses Gradle 9.9.4 to satisfy AGP 9.6.0. AGP 9.6.0 declares Kotlin 2.5.0 as its default KGP version, but the Gradle version is beyond Kotlin's fully tested range; the Android CI build is the acceptance check, and warnings or plugin regressions must be reviewed rather than ignored.
 
 The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit targetSdk only as an explicit product decision.
 
@@ -38,7 +38,7 @@ The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit t
 
 The Android CI job installs Google's official Android CLI from Google's stable APT repository. It uses `android sdk install` to provision the Android platform, Build Tools, NDK, and platform-tools, then invokes `android build :app@debug` for the Gradle debug target.
 
-The Android CLI is used for Android SDK management and build orchestration. Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow does not call the deprecated `sdkmanager` command directly.
+The Android CLI is installed from Google's stable APT repository and is used for Android SDK management and build orchestration. Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
 
 The Rust CI job uses the stable Rust toolchain and runs formatting, unit tests, and Clippy with warnings denied.
 
