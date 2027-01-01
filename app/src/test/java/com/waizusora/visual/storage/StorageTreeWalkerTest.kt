@@ -34,7 +34,7 @@ class StorageTreeWalkerTest {
         Files.createSymbolicLink(root.resolve("linked.jpg"), target)
 
         val found = mutableListOf<Path>()
-        val result = StorageTreeWalker.walk(root) { path, _ -> found += path }
+        val result = StorageTreeWalker.walk(root) { path, _ -> found.add(path) }
 
         assertEquals(listOf(target), found)
         assertEquals(1, result.regularFilesVisited)
