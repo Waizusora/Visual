@@ -174,9 +174,6 @@ internal interface StorageIndexDao {
         scanGeneration: String,
     ): List<ImageEntity>
 
-    @Query("DELETE FROM image_files WHERE identityKey = :identityKey")
-    suspend fun deleteImage(identityKey: String)
-
     @Query(
         "DELETE FROM image_files WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration",
     )
@@ -210,9 +207,6 @@ internal interface StorageIndexDao {
             )
             val uniqueMove = candidates.singleOrNull()?.takeIf {
                 existingAtPath == null && it.identityKey != image.identityKey
-            }
-            if (uniqueMove != null) {
-                deleteImage(uniqueMove.identityKey)
             }
             val preservedImage = when {
                 existingAtPath != null -> image.copy(
