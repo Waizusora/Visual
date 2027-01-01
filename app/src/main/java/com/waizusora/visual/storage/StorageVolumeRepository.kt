@@ -71,11 +71,12 @@ internal class StorageVolumeRepository(
     suspend fun markUnavailable(
         identityKey: String,
         nowEpochMillis: Long,
+        reason: String = "unavailable",
     ) {
         dao.updateVolumeAvailability(
             identityKey = identityKey,
             available = false,
-            state = "unavailable",
+            state = reason,
             seenAtEpochMillis = nowEpochMillis,
         )
     }
