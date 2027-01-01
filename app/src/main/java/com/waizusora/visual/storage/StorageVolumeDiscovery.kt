@@ -18,6 +18,7 @@ internal object StorageVolumeDiscovery {
         ACCESS_REQUIRED,
         READY,
         NO_READABLE_VOLUMES,
+        DISCOVERY_FAILED,
     }
 
     data class Result(
@@ -35,15 +36,28 @@ internal object StorageVolumeDiscovery {
             )
         }
 
-        val storageManager = context.getSystemService(StorageManager::class.java)
-            ?: return Result(
-                status = Status.NO_READABLE_VOLUMES,
+        val storageManager = try {
+            context.getSystemService(StorageManager::class.java)
+        } catch (_: Exception) {
+            null
+        } ?: return Result(
+            status = Status.DISCOVERY_FAILED,
+            volumes = emptyList(),
+            unavailableVolumeCount = 0,
+        )
+
+        val systemVolumes = try {
+            storageManager.storageVolumes
+        } catch (_: Exception) {
+            return Result(
+                status = Status.DISCOVERY_FAILED,
                 volumes = emptyList(),
                 unavailableVolumeCount = 0,
             )
+        }
 
         var unavailable = 0
-        val descriptors = storageManager.storageVolumes.mapNotNull { volume ->
+        val descriptors = systemVolumes.mapNotNull { volume ->
             val descriptor = try {
                 describe(volume)
             } catch (_: Exception) {
