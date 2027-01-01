@@ -4,9 +4,9 @@
 
 | Component | Version |
 |---|---:|
-| Android Gradle Plugin | 9.6.0 |
+| Android Gradle Plugin | 9.5.3 |
 | Kotlin / Compose compiler plugin | 2.5.0 |
-| Gradle | 9.9.4 |
+| Gradle | 9.6.0 |
 | Compose BOM | 2026.12.00 |
 | compileSdk | Android API 37, minor API 2 |
 | targetSdk | 36 (Android 16) |
@@ -15,7 +15,7 @@
 | JDK | 17 |
 | Rust | stable channel |
 
-AGP 9.6.0 supersedes the requested AGP 9.5.2 because it is the newer stable release at initialization time. AGP 9.6.0 requires Gradle 9.9.3 or newer and provides built-in Kotlin support; Kotlin 2.5.0 is used for the Compose compiler plugin. Compatibility watch: Kotlin 2.5.0's documented fully supported Gradle range ends at 9.8.1, while this project uses Gradle 9.9.4 to satisfy AGP 9.6.0. AGP 9.6.0 declares Kotlin 2.5.0 as its default KGP version, but the Gradle version is beyond Kotlin's fully tested range; the Android CI build is the acceptance check, and warnings or plugin regressions must be reviewed rather than ignored.
+AGP 9.5.3 is the latest stable Android Gradle Plugin selected for this project. AGP 9.5 requires Gradle 9.6.0; this project pins Gradle 9.6.0 to match that baseline. Kotlin 2.5.0 remains the Kotlin and Compose compiler plugin version. The Android CI build is the acceptance check for the complete AGP/Kotlin/Gradle combination; review any compatibility warnings rather than ignoring them.
 
 The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit targetSdk only as an explicit product decision.
 
@@ -38,10 +38,10 @@ The app compiles against API 37.2 while targeting API 36 (Android 16). Revisit t
 
 The Android CI job installs Google's official Android CLI from Google's stable APT repository. It uses `android sdk install` to provision the Android platform, Build Tools, NDK, and platform-tools, then invokes `android build :app@debug` for the Gradle debug target.
 
-The Android CLI is installed from Google's stable APT repository and is used for Android SDK management and build orchestration. API 37.2 is provisioned as the `platforms/android-37.2` package (not `platforms/android-37`). Gradle 9.9.4 is provisioned separately through the pinned Gradle Actions setup action. The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
+The Android CLI is installed from Google's stable APT repository and is used for Android SDK management and build orchestration. API 37.2 is provisioned as the `platforms/android-37.2` package (not `platforms/android-37`). Gradle 9.6.0 is provisioned separately through the pinned Gradle Actions setup action. The workflow disables Android CLI usage metrics with `--no-metrics` and does not call the deprecated `sdkmanager` command directly.
 
 The Rust CI job uses the stable Rust toolchain and runs formatting, unit tests, and Clippy with warnings denied.
 
 ## Gradle wrapper
 
-The repository currently provisions Gradle 9.9.4 in CI. The Gradle Wrapper JAR is intentionally not fabricated; add the official wrapper scripts/JAR and distribution checksum after generating them with the official Gradle 9.9.4 distribution.
+The repository currently provisions Gradle 9.6.0 in CI. The Gradle Wrapper JAR is intentionally not fabricated; add the official wrapper scripts/JAR and distribution checksum after generating them with the official Gradle 9.6.0 distribution.
