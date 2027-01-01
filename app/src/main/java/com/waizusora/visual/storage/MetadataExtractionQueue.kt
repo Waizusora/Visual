@@ -5,6 +5,7 @@ import java.io.FileInputStream
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -65,6 +66,8 @@ internal class MetadataExtractionQueue private constructor(
                 ) return
                 extractor.extractAndPersist(work.image.identityKey, input.fd)
             }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (_: Exception) {
             // Failure state is persisted by the extractor; inaccessible/removed files
             // are left retryable on the next scan without affecting scan completion.

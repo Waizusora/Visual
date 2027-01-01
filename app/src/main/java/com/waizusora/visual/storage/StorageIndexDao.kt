@@ -187,6 +187,7 @@ internal interface StorageIndexDao {
             val changed = existing == null ||
                 existing.byteSize != incoming.byteSize ||
                 existing.modifiedAtEpochMillis != incoming.modifiedAtEpochMillis ||
+                existing.sampledFingerprint != incoming.sampledFingerprint ||
                 existing.format != incoming.format
             val state = getMetadataState(incoming.identityKey, ImageMetadataEntity.SOURCE_EXIF)
             val shouldExtract = MetadataExtractionPolicy.shouldEnqueue(changed, state)
@@ -236,9 +237,6 @@ internal interface StorageIndexDao {
         deleteStaleImages(volumeIdentityKey, scanGeneration)
         deleteStaleFolders(volumeIdentityKey, scanGeneration)
     }
-
-    @Query("SELECT * FROM storage_scan_states WHERE volumeIdentityKey = :identityKey LIMIT 1")
-    suspend fun getScanState(volumeIdentityKey: String): StorageScanStateEntity?
 
     @Query("SELECT * FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source ORDER BY fieldKey")
     suspend fun getMetadataSource(imageIdentityKey: String, source: String): List<ImageMetadataEntity>
