@@ -52,6 +52,22 @@ class StorageTreeWalkerTest {
         }
     }
 
+
+    @Test
+    fun stopsWhenCallerRequestsEarlyTermination() = withTempDirectory { root ->
+        Files.write(root.resolve("first.jpg"), byteArrayOf(1))
+        Files.write(root.resolve("second.jpg"), byteArrayOf(2))
+
+        val result = StorageTreeWalker.walk(
+            root = root,
+            onRegularFile = { _, _ -> },
+            shouldContinue = { false },
+        )
+
+        assertEquals(0, result.regularFilesVisited)
+        assertTrue(result.terminatedEarly)
+    }
+
     private inline fun withTempDirectory(block: (Path) -> Unit) {
         val root = Files.createTempDirectory("visual-storage-test")
         try {
