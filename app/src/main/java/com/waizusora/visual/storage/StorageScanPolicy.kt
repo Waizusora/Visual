@@ -37,7 +37,7 @@ internal object StorageScanPolicy {
         }
 
         // Android/media is intentionally not excluded.
-        return isDirectory || segments.isNotEmpty()
+        return true
     }
 
     private val WINDOWS_DRIVE_PREFIX = Regex("^[A-Za-z]:")
