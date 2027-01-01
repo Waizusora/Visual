@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room3.Database
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
+import androidx.sqlite.driver.AndroidSQLiteDriver
 
 @Database(
     entities = [
@@ -26,7 +27,7 @@ internal abstract class VisualDatabase : RoomDatabase() {
                 instance ?: Room.databaseBuilder<VisualDatabase>(
                     context.applicationContext,
                     "visual-index.db",
-                ).build().also { instance = it }
+                ).setDriver(AndroidSQLiteDriver()).build().also { instance = it }
             }
     }
 }
