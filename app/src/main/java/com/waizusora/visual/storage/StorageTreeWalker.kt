@@ -20,11 +20,13 @@ internal object StorageTreeWalker {
         val regularFilesVisited: Int,
         val entriesSkipped: Int,
         val inaccessibleEntries: Int,
+        val terminatedEarly: Boolean = false,
     )
 
     fun walk(
         root: Path,
         onRegularFile: (absolutePath: Path, relativePath: String) -> Unit,
+        shouldContinue: () -> Boolean = { true },
     ): WalkResult {
         val normalizedRoot = root.toAbsolutePath().normalize()
         require(
@@ -35,6 +37,13 @@ internal object StorageTreeWalker {
         var visited = 0
         var skipped = 0
         var inaccessible = 0
+        var terminatedEarly = false
+
+        fun canContinue(): Boolean {
+            if (shouldContinue()) return true
+            terminatedEarly = true
+            return false
+        }
 
         Files.walkFileTree(
             normalizedRoot,
@@ -45,6 +54,7 @@ internal object StorageTreeWalker {
                     dir: Path,
                     attrs: BasicFileAttributes,
                 ): FileVisitResult {
+                    if (!canContinue()) return FileVisitResult.TERMINATE
                     if (dir == normalizedRoot) return FileVisitResult.CONTINUE
 
                     val relative = normalizedRoot.relativize(dir).toString()
@@ -60,6 +70,7 @@ internal object StorageTreeWalker {
                     file: Path,
                     attrs: BasicFileAttributes,
                 ): FileVisitResult {
+                    if (!canContinue()) return FileVisitResult.TERMINATE
                     val relative = normalizedRoot.relativize(file).toString()
                     val hidden = isHiddenSafely(file)
                     if (!attrs.isRegularFile ||
@@ -90,6 +101,7 @@ internal object StorageTreeWalker {
             regularFilesVisited = visited,
             entriesSkipped = skipped,
             inaccessibleEntries = inaccessible,
+            terminatedEarly = terminatedEarly,
         )
     }
 
