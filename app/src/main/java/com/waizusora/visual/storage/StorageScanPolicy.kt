@@ -11,7 +11,6 @@ internal object StorageScanPolicy {
 
     fun shouldIncludeEntry(
         relativePath: String,
-        isDirectory: Boolean,
         isHidden: Boolean,
         isSymbolicLink: Boolean,
     ): Boolean {
