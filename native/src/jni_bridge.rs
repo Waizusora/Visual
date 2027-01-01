@@ -12,7 +12,9 @@ use jni::objects::{JClass, JString};
 use crate::metadata::extract_metadata_from_file;
 
 #[unsafe(no_mangle)]
-pub extern "system" fn Java_com_waizusora_visual_storage_NativeImageMetadataBridge_nativeExtractMetadata<'caller>(
+pub extern "system" fn Java_com_waizusora_visual_storage_NativeImageMetadataBridge_nativeExtractMetadata<
+    'caller,
+>(
     mut unowned_env: EnvUnowned<'caller>,
     _class: JClass<'caller>,
     owned_file_descriptor: jni::sys::jint,
