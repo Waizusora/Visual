@@ -41,11 +41,10 @@ jobs:
           curl -fsSL https://dl.google.com/linux/linux_signing_key.pub \
             | sudo gpg --dearmor --yes -o /etc/apt/keyrings/google-android-cli.gpg
           echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/google-android-cli.gpg] http://dl.google.com/android/cli/latest/debian/ stable main" \
-            | sudo tee /etc/apt/sources.list.d/android-cli.list
+            | sudo tee /etc/apt/sources.list.d/google-android-cli.list
           sudo apt-get update
           sudo apt-get install --yes android-cli
           android --no-metrics --version
-          android --no-metrics info
 
       - name: Install Android SDK packages
         run: |
@@ -56,7 +55,7 @@ jobs:
             platform-tools
 
       - name: Verify Android build
-        run: android --no-metrics --verbose build :app@debug -- --stacktrace
+        run: gradle :app:assembleDebug --stacktrace
 
   rust:
     name: Rust tests and lint
