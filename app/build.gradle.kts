@@ -9,6 +9,34 @@ room3 {
     schemaDirectory("$projectDir/schemas")
 }
 
+val buildRustAndroid by tasks.registering(Exec::class) {
+    val nativeSources = rootProject.layout.projectDirectory.dir("native/src")
+    val nativeManifest = rootProject.layout.projectDirectory.file("native/Cargo.toml")
+    val jniOutput = layout.projectDirectory.dir("src/main/jniLibs")
+
+    inputs.dir(nativeSources)
+    inputs.file(nativeManifest)
+    outputs.file(jniOutput.file("arm64-v8a/libvisual_image_engine.so"))
+    outputs.file(jniOutput.file("armeabi-v7a/libvisual_image_engine.so"))
+    outputs.file(jniOutput.file("x86_64/libvisual_image_engine.so"))
+
+    environment("ANDROID_NDK_HOME", android.sdkDirectory.resolve("ndk/30.0.16248370").absolutePath)
+    environment("CARGO_NDK_PLATFORM", "30")
+    commandLine(
+        "cargo", "ndk",
+        "-t", "arm64-v8a",
+        "-t", "armeabi-v7a",
+        "-t", "x86_64",
+        "-o", jniOutput.asFile.absolutePath,
+        "build", "--release",
+        "--manifest-path", nativeManifest.asFile.absolutePath,
+    )
+}
+
+tasks.named("preBuild").configure {
+    dependsOn(buildRustAndroid)
+}
+
 android {
     namespace = "com.waizusora.visual"
     compileSdk {
@@ -26,6 +54,9 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+        ndk {
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+        }
     }
 
     buildFeatures {
