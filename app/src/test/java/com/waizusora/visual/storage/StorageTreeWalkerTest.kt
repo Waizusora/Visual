@@ -4,7 +4,6 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Comparator
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -20,7 +19,7 @@ class StorageTreeWalkerTest {
 
         val found = mutableListOf<String>()
         val result = StorageTreeWalker.walk(root) { _, relative ->
-            found += relative.replace('\\\\', '/')
+            found += relative.replace('\\', '/')
         }
 
         assertEquals(listOf("Pictures/holiday/photo.jpg"), found)
