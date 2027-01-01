@@ -8,13 +8,13 @@ class StorageScanPolicyTest {
 
     @Test
     fun includesOrdinaryFilesAndDirectories() {
-        assertTrue(entry("Pictures", directory = true))
+        assertTrue(entry("Pictures"))
         assertTrue(entry("Pictures/holiday/photo.jpg"))
     }
 
     @Test
     fun excludesHiddenEntriesAndHiddenAncestors() {
-        assertFalse(entry(".private", directory = true))
+        assertFalse(entry(".private"))
         assertFalse(entry(".private/photo.jpg"))
         assertFalse(entry("Pictures/.thumbnails/photo.jpg"))
         assertFalse(entry("Pictures/hidden.jpg", hidden = true))
@@ -22,21 +22,21 @@ class StorageScanPolicyTest {
 
     @Test
     fun excludesAndroidDataAndObbSubtrees() {
-        assertFalse(entry("Android/data", directory = true))
+        assertFalse(entry("Android/data"))
         assertFalse(entry("Android/data/com.example/cache/file.jpg"))
-        assertFalse(entry("Android/obb", directory = true))
+        assertFalse(entry("Android/obb"))
         assertFalse(entry("Android/obb/com.example/main.obb"))
     }
 
     @Test
     fun includesAndroidMedia() {
-        assertTrue(entry("Android/media", directory = true))
+        assertTrue(entry("Android/media"))
         assertTrue(entry("Android/media/com.example/album/photo.jpg"))
     }
 
     @Test
     fun excludesSymbolicLinks() {
-        assertFalse(entry("Pictures/linked-folder", directory = true, symbolicLink = true))
+        assertFalse(entry("Pictures/linked-folder", symbolicLink = true))
         assertFalse(entry("Pictures/linked.jpg", symbolicLink = true))
     }
 
@@ -55,7 +55,6 @@ class StorageScanPolicyTest {
 
     private fun entry(
         path: String,
-        directory: Boolean = false,
         hidden: Boolean = false,
         symbolicLink: Boolean = false,
     ): Boolean = StorageScanPolicy.shouldIncludeEntry(
