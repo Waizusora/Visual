@@ -4,7 +4,8 @@
 
 - Application ID: `com.waizusora.visual`
 - Direct APK distribution.
-- All Files Access is the primary shared-storage access model.
+- All Files Access is the primary shared-storage access model; no legacy storage-permission fallback.
+- All Files Access is supported from Android 11 (API 30). Older API levels are reported as unsupported by the storage access gate.
 - No MediaStore or SAF as primary indexing/file access.
 - Hidden files and directories are excluded; hidden directories prune their subtree.
 - Do not follow symlinks.
