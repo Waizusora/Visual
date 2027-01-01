@@ -6,6 +6,8 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -23,6 +25,7 @@ internal class StorageScanCoordinator(
     private val nowEpochMillis: () -> Long = System::currentTimeMillis,
 ) {
     private val appContext = context.applicationContext
+    private val scanMutex = Mutex()
 
     enum class OutcomeStatus {
         COMPLETED,
@@ -47,7 +50,8 @@ internal class StorageScanCoordinator(
 
     suspend fun scan(
         onRegularFile: (volume: StorageVolumeDescriptor, absolutePath: Path, relativePath: String) -> Unit = { _, _, _ -> },
-    ): BatchResult = withContext(Dispatchers.IO) {
+    ): BatchResult = scanMutex.withLock {
+        withContext(Dispatchers.IO) {
         val discovery = StorageVolumeDiscovery.discover(appContext)
         repository.synchronizeDiscovery(discovery, nowEpochMillis())
 
@@ -155,21 +159,35 @@ internal class StorageScanCoordinator(
                 )
                 throw cancelled
             } catch (_: Exception) {
+                val volumeStillAvailable = AllFilesAccessManager.hasAccess() &&
+                    StorageVolumeDiscovery.isStillAvailable(appContext, volume)
+                val failedWalk = walkResult.copy(
+                    regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
+                )
                 finishWithoutCancellation(
                     volume = volume,
                     scanId = scanId,
-                    status = StorageScanStateEntity.FAILED,
-                    walkResult = walkResult.copy(
-                        regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
-                    ),
-                    errorCategory = "filesystem_or_callback_error",
+                    status = if (volumeStillAvailable) {
+                        StorageScanStateEntity.FAILED
+                    } else {
+                        StorageScanStateEntity.INCOMPLETE
+                    },
+                    walkResult = failedWalk,
+                    errorCategory = if (volumeStillAvailable) {
+                        "filesystem_or_callback_error"
+                    } else {
+                        "volume_unavailable"
+                    },
                 )
+                if (!volumeStillAvailable) {
+                    repository.markUnavailable(volume.identityKey, nowEpochMillis())
+                }
                 outcomes += VolumeOutcome(
                     identityKey = volume.identityKey,
-                    status = OutcomeStatus.FAILED,
-                    regularFilesVisited = maxOf(walkResult.regularFilesVisited, emittedFiles),
-                    entriesSkipped = walkResult.entriesSkipped,
-                    inaccessibleEntries = walkResult.inaccessibleEntries,
+                    status = if (volumeStillAvailable) OutcomeStatus.FAILED else OutcomeStatus.UNAVAILABLE,
+                    regularFilesVisited = failedWalk.regularFilesVisited,
+                    entriesSkipped = failedWalk.entriesSkipped,
+                    inaccessibleEntries = failedWalk.inaccessibleEntries,
                 )
             }
         }
@@ -178,6 +196,7 @@ internal class StorageScanCoordinator(
             discoveryStatus = discovery.status,
             outcomes = outcomes,
         )
+        }
     }
 
     private suspend fun finishWithoutCancellation(
