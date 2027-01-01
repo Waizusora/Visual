@@ -79,7 +79,7 @@ jobs:
         run: cargo metadata --manifest-path native/Cargo.toml --format-version 1 --no-deps
 
       - name: Rust dependency tree and features
-        run: cargo tree --manifest-path native/Cargo.toml --all-targets --all-features
+        run: cargo tree --manifest-path native/Cargo.toml --target=all --all-features
 
       - name: Rust format
         run: cargo fmt --manifest-path native/Cargo.toml --all -- --check
