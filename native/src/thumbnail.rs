@@ -15,6 +15,8 @@ const MAX_THUMBNAIL_EDGE: u32 = 4096;
 pub enum ThumbnailError {
     #[error("thumbnail edge must be between 1 and {MAX_THUMBNAIL_EDGE} pixels")]
     InvalidSize,
+    #[error("I/O error while reading image: {0}")]
+    Io(#[from] std::io::Error),
     #[error("unsupported or invalid image data: {0}")]
     Decode(#[from] image::ImageError),
 }
@@ -25,8 +27,7 @@ pub fn generate_thumbnail(
     max_edge: u32,
 ) -> Result<Vec<u8>, ThumbnailError> {
     validate_edge(max_edge)?;
-    let decoded = ImageReader::open(path)
-        .map_err(image::ImageError::IoError)?
+    let decoded = ImageReader::open(path)?
         .with_guessed_format()?
         .decode()?;
     encode_thumbnail(decoded, max_edge)
