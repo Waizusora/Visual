@@ -7,7 +7,7 @@ import org.junit.Test
 class StorageAccessPolicyTest {
 
     @Test
-    fun apiLevelsBelowAndroid11AreUnsupportedWithoutLegacyFallback() {
+    fun apiLevelsBelowMinimumAndroid11AreUnsupported() {
         assertEquals(
             StorageAccessPolicy.State.UNSUPPORTED_API,
             StorageAccessPolicy.evaluate(apiLevel = 26, hasAllFilesAccess = false),
