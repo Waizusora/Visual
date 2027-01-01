@@ -59,7 +59,6 @@ class StorageScanPolicyTest {
         symbolicLink: Boolean = false,
     ): Boolean = StorageScanPolicy.shouldIncludeEntry(
         relativePath = path,
-        isDirectory = directory,
         isHidden = hidden,
         isSymbolicLink = symbolicLink,
     )
