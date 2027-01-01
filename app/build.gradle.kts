@@ -16,6 +16,7 @@ val buildRustAndroid by tasks.registering(Exec::class) {
 
     inputs.dir(nativeSources)
     inputs.file(nativeManifest)
+    workingDir(rootProject.file("native"))
     outputs.file(jniOutput.file("arm64-v8a/libvisual_image_engine.so"))
     outputs.file(jniOutput.file("armeabi-v7a/libvisual_image_engine.so"))
     outputs.file(jniOutput.file("x86_64/libvisual_image_engine.so"))
@@ -28,7 +29,6 @@ val buildRustAndroid by tasks.registering(Exec::class) {
         "-t", "x86_64",
         "-o", jniOutput.asFile.absolutePath,
         "build", "--release",
-        "--manifest-path", nativeManifest.asFile.absolutePath,
     )
 }
 
