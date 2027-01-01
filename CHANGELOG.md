@@ -7,6 +7,10 @@ This project is currently under active development. Entries are recorded after t
 ## [Unreleased]
 
 ### Added
+- Added a Rust JNI metadata bridge using jni 0.22.5. Kotlin duplicates the source FileDescriptor, transfers ownership of the detached duplicate to Rust, and receives dimensions plus EXIF fields as structured metadata.
+- Added native extraction from owned file descriptors, best-effort EXIF parsing, JSON escaping tests, and persistence of extracted dimensions and EXIF fields into the source-aware Room metadata tables.
+- Added Gradle cargo-ndk integration for ARM64, ARMv7, and x86_64; the pinned Android NDK 30.0.16248370 builds and packages the Rust shared library into the APK.
+- CI run #112 passed: Android dependency audit, Kotlin unit tests, Room schema verification, Android Debug APK build with all configured native ABIs, Rust tests, formatting, and Clippy.
 - Added a pure Kotlin storage-scan path policy that excludes hidden paths, symbolic links, path traversal, absolute paths, and the `Android/data` and `Android/obb` subtrees while allowing `Android/media`.
 - Added a filesystem tree walker that prunes hidden and protected subtrees, does not follow symbolic links, emits regular files, and records skipped and inaccessible entries.
 - Added JVM unit tests for the storage-scan path policy and filesystem tree walker, and included them in the Android CI job.
