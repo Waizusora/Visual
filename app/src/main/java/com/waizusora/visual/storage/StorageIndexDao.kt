@@ -231,4 +231,35 @@ internal interface StorageIndexDao {
         deleteStaleImages(volumeIdentityKey, scanGeneration)
         deleteStaleFolders(volumeIdentityKey, scanGeneration)
     }
+
+    @Query(
+        "SELECT * FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source ORDER BY fieldKey",
+    )
+    suspend fun getMetadataSource(imageIdentityKey: String, source: String): List<ImageMetadataEntity>
+
+    @Query("SELECT * FROM image_metadata_states WHERE imageIdentityKey = :imageIdentityKey LIMIT 1")
+    suspend fun getMetadataState(imageIdentityKey: String): ImageMetadataStateEntity?
+
+    @Query("DELETE FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source")
+    suspend fun deleteMetadataSource(imageIdentityKey: String, source: String): Int
+
+    @Upsert
+    suspend fun upsertMetadataValues(values: List<ImageMetadataEntity>)
+
+    @Upsert
+    suspend fun upsertMetadataState(state: ImageMetadataStateEntity)
+
+    /** Replace one parser's output atomically without disturbing other metadata sources. */
+    @Transaction
+    suspend fun replaceMetadataSource(
+        imageIdentityKey: String,
+        source: String,
+        values: List<ImageMetadataEntity>,
+        state: ImageMetadataStateEntity,
+    ) {
+        deleteMetadataSource(imageIdentityKey, source)
+        if (values.isNotEmpty()) upsertMetadataValues(values)
+        upsertMetadataState(state)
+    }
+
 }

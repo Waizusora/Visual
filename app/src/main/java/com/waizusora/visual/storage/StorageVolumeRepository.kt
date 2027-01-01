@@ -7,10 +7,6 @@ internal class StorageVolumeRepository(
     private val dao: StorageIndexDao,
 ) {
 
-    /**
-     * Applies only a complete discovery snapshot. Permission errors and platform
-     * discovery failures must not mark previously indexed volumes as missing.
-     */
     suspend fun synchronizeDiscovery(
         result: StorageVolumeDiscovery.Result,
         nowEpochMillis: Long,
@@ -89,5 +85,45 @@ internal class StorageVolumeRepository(
 
     suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
         dao.pruneStaleImageIndex(volumeIdentityKey, scanGeneration)
+    }
+
+    /**
+     * Atomically replaces values for one metadata source and records extraction
+     * status. Other sources remain intact so conflicts and provenance are preserved.
+     */
+    suspend fun replaceMetadataSource(
+        imageIdentityKey: String,
+        source: String,
+        fields: Map<String, String>,
+        status: String,
+        extractionVersion: Int,
+        extractedAtEpochMillis: Long,
+        errorCategory: String? = null,
+    ) {
+        require(status in setOf(
+            ImageMetadataStateEntity.COMPLETE,
+            ImageMetadataStateEntity.PARTIAL,
+            ImageMetadataStateEntity.UNSUPPORTED,
+            ImageMetadataStateEntity.FAILED,
+        ))
+        val rows = ImageMetadataMapper.fromFields(
+            imageIdentityKey = imageIdentityKey,
+            source = source,
+            fields = fields,
+            extractionVersion = extractionVersion,
+            extractedAtEpochMillis = extractedAtEpochMillis,
+        )
+        dao.replaceMetadataSource(
+            imageIdentityKey = imageIdentityKey,
+            source = source,
+            values = rows,
+            state = ImageMetadataStateEntity(
+                imageIdentityKey = imageIdentityKey,
+                status = status,
+                extractionVersion = extractionVersion,
+                extractedAtEpochMillis = extractedAtEpochMillis,
+                errorCategory = errorCategory,
+            ),
+        )
     }
 }

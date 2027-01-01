@@ -12,8 +12,10 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
         StorageScanStateEntity::class,
         FolderEntity::class,
         ImageEntity::class,
+        ImageMetadataEntity::class,
+        ImageMetadataStateEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
 )
 internal abstract class VisualDatabase : RoomDatabase() {
@@ -22,6 +24,7 @@ internal abstract class VisualDatabase : RoomDatabase() {
 
     companion object {
         private val MIGRATION_1_2 = StorageIndexMigration.MIGRATION_1_2
+        private val MIGRATION_2_3 = ImageMetadataMigration.MIGRATION_2_3
         @Volatile
         private var instance: VisualDatabase? = null
 
@@ -31,7 +34,7 @@ internal abstract class VisualDatabase : RoomDatabase() {
                     context.applicationContext,
                     "visual-index.db",
                 ).setDriver(AndroidSQLiteDriver())
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build().also { instance = it }
             }
     }
