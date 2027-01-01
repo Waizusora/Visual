@@ -14,6 +14,16 @@
 - Kotlin owns permission checks and file descriptor acquisition.
 - Rust receives duplicated descriptors and owns its duplicate for the native session lifetime.
 
+## Storage permission runtime
+
+- The manifest declares `MANAGE_EXTERNAL_STORAGE`.
+- `AllFilesAccessManager` checks the grant using `Environment.isExternalStorageManager()` and delegates platform/API evaluation to `StorageAccessPolicy`.
+- The app first opens the app-specific `ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION` Settings page.
+- If that action is unavailable, it falls back to `ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION`.
+- Permission state is refreshed in `onResume`, covering grant, denial, and revocation while returning from Settings.
+- Legacy `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions are not requested.
+- Scanner startup must remain gated until the state is `GRANTED`.
+
 ## Module boundary
 
 - One Android Gradle module: `:app`.
