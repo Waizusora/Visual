@@ -150,6 +150,9 @@ internal interface StorageIndexDao {
     @Query("SELECT * FROM image_files WHERE identityKey = :identityKey LIMIT 1")
     suspend fun getImage(identityKey: String): ImageEntity?
 
+    @Query("UPDATE image_files SET width = :width, height = :height WHERE identityKey = :imageIdentityKey")
+    suspend fun updateImageDimensions(imageIdentityKey: String, width: Int, height: Int): Int
+
     @Upsert
     suspend fun upsertImage(image: ImageEntity)
 

@@ -15,3 +15,6 @@ captures/
 # OS
 .DS_Store
 Thumbs.db
+
+# Generated Android Rust JNI libraries
+app/src/main/jniLibs/

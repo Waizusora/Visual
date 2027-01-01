@@ -12,7 +12,9 @@
 - Do not follow symlinks.
 - Include `Android/media`; exclude `Android/data`, `Android/obb`, and app cache/temp.
 - Kotlin owns permission checks and file descriptor acquisition.
-- Rust receives duplicated descriptors and owns its duplicate for the native session lifetime.
+- For metadata JNI calls, Kotlin duplicates a descriptor with `ParcelFileDescriptor.dup`, detaches that duplicate, and transfers ownership to Rust; Rust wraps it in `OwnedFd`/`File` and closes it after extraction.
+- The metadata JNI method returns a structured JSON payload containing dimensions and source-qualified EXIF fields; it never transfers pixel data.
+- Pixel rendering uses Kotlin-owned DirectByteBuffer; Rust borrows its memory only during the JNI call and never retains its pointer.
 
 ## Storage permission runtime
 
@@ -44,7 +46,7 @@
 
 ## Storage volume persistence and scanner integration
 
-- Room 3.0.3 stores storage volumes, scan state, image files, and image folders. Schema version 2 is exported under `app/schemas`; `StorageIndexMigration.MIGRATION_1_2` adds the image tables and indexes without modifying existing volume/scan rows. Room uses the stable AndroidX `AndroidSQLiteDriver` (SQLite 2.7.1) and KSP2 (2.3.15).
+- Room 3.0.3 stores storage volumes, scan state, image files, image folders, and source-qualified metadata. Schema version 3 is exported under `app/schemas`; migrations 1→2 and 2→3 are additive. Room uses the stable AndroidX `AndroidSQLiteDriver` (SQLite 2.7.1) and KSP2 (2.3.15).
 - `StorageVolumeRepository` applies only successful discovery snapshots. Permission-required and discovery-failed results never mark previously known volumes unavailable.
 - Applying a valid snapshot is transactional: prior volumes are first marked unavailable, then currently readable volumes are upserted while preserving first-seen and last-successful-scan timestamps.
 - `StorageScanCoordinator.create(context)` builds the coordinator from the singleton Room database. A process-wide mutex serializes scan runs; the coordinator handles discovery → Room snapshot → volume revalidation → `StorageTreeWalker` → persisted scan outcome.

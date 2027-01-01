@@ -1,14 +1,18 @@
 //! Native image engine for Visual.
 //!
 //! This crate owns image inspection and thumbnail generation. Android/JNI integration
-//! is intentionally kept separate so native routines can be tested without a device.
+//! is intentionally kept at a narrow boundary so native routines remain testable.
 
 #![deny(unsafe_op_in_unsafe_fn)]
 
+mod jni_bridge;
 mod metadata;
 mod thumbnail;
 
-pub use metadata::{ImageMetadata, MetadataError, extract_metadata, extract_metadata_from_bytes};
+pub use metadata::{
+    ImageMetadata, MetadataError, extract_metadata, extract_metadata_from_bytes,
+    extract_metadata_from_file,
+};
 pub use thumbnail::{ThumbnailError, generate_thumbnail, generate_thumbnail_from_bytes};
 
 /// Returns the native engine's bootstrap version.

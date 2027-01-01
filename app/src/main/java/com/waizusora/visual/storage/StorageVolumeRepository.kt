@@ -87,6 +87,13 @@ internal class StorageVolumeRepository(
         dao.pruneStaleImageIndex(volumeIdentityKey, scanGeneration)
     }
 
+    suspend fun updateImageDimensions(imageIdentityKey: String, width: Int, height: Int) {
+        require(width > 0 && height > 0) { "Image dimensions must be positive" }
+        check(dao.updateImageDimensions(imageIdentityKey, width, height) == 1) {
+            "Image index entry does not exist"
+        }
+    }
+
     /**
      * Atomically replaces values for one metadata source and records extraction
      * status. Other sources remain intact so conflicts and provenance are preserved.

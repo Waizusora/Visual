@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 use std::fs::File;
-use std::io::{BufReader, Cursor};
+use std::io::{BufReader, Cursor, Seek, SeekFrom};
 
 use image::ImageReader;
 use thiserror::Error;
@@ -29,17 +29,24 @@ pub enum MetadataError {
 }
 
 /// Inspects image dimensions and EXIF tags from a filesystem path.
-///
-/// The image decoder only reads image metadata for dimensions. EXIF parsing is
-/// best-effort: images without EXIF remain valid and return an empty tag map.
 pub fn extract_metadata(path: impl AsRef<std::path::Path>) -> Result<ImageMetadata, MetadataError> {
-    let path = path.as_ref();
-    let (width, height) = ImageReader::open(path)?
+    extract_metadata_from_file(File::open(path)?)
+}
+
+/// Inspects image dimensions and EXIF tags from an already-opened file descriptor.
+///
+/// The caller transfers ownership of the file to this function. EXIF is read first,
+/// then the file cursor is reset before the image header is inspected.
+pub fn extract_metadata_from_file(mut file: File) -> Result<ImageMetadata, MetadataError> {
+    let exif_fields = file
+        .try_clone()
+        .ok()
+        .and_then(|clone| read_exif(BufReader::new(clone)));
+
+    file.seek(SeekFrom::Start(0))?;
+    let (width, height) = ImageReader::new(BufReader::new(file))
         .with_guessed_format()?
         .into_dimensions()?;
-    let exif_fields = File::open(path)
-        .ok()
-        .and_then(|file| read_exif(BufReader::new(file)));
 
     Ok(ImageMetadata {
         width,
@@ -49,7 +56,7 @@ pub fn extract_metadata(path: impl AsRef<std::path::Path>) -> Result<ImageMetada
     })
 }
 
-/// Byte-slice variant used by JNI callers that already own a bounded input buffer.
+/// Byte-slice variant used by native tests and bounded in-memory callers.
 pub fn extract_metadata_from_bytes(bytes: &[u8]) -> Result<ImageMetadata, MetadataError> {
     let (width, height) = ImageReader::new(Cursor::new(bytes))
         .with_guessed_format()?
@@ -97,6 +104,20 @@ mod tests {
         assert_eq!((metadata.width, metadata.height), (12, 7));
         assert!(!metadata.exif_available);
         assert!(metadata.exif_fields.is_empty());
+    }
+
+    #[test]
+    fn extracts_dimensions_from_owned_file() {
+        let bytes = png_fixture();
+        let path = std::env::temp_dir().join(format!(
+            "visual-metadata-{}-{}.png",
+            std::process::id(),
+            bytes.len()
+        ));
+        std::fs::write(&path, bytes).expect("fixture should be written");
+        let metadata = extract_metadata(&path).expect("file metadata should be readable");
+        let _ = std::fs::remove_file(path);
+        assert_eq!((metadata.width, metadata.height), (12, 7));
     }
 
     #[test]
