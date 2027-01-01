@@ -15,9 +15,14 @@ import android.provider.Settings
  */
 internal object AllFilesAccessManager {
 
-    fun hasAccess(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
-            Environment.isExternalStorageManager()
+    fun state(): StorageAccessPolicy.State =
+        StorageAccessPolicy.evaluate(
+            apiLevel = Build.VERSION.SDK_INT,
+            hasAllFilesAccess = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+                Environment.isExternalStorageManager(),
+        )
+
+    fun hasAccess(): Boolean = state() == StorageAccessPolicy.State.GRANTED
 
     fun createAppSettingsIntent(context: Context): Intent =
         Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
