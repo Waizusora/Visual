@@ -62,6 +62,7 @@ internal data class ImageMetadataEntity(
 /** Records extraction state even when an image contains no metadata tags. */
 @Entity(
     tableName = "image_metadata_states",
+    primaryKeys = ["imageIdentityKey", "source"],
     foreignKeys = [
         ForeignKey(
             entity = ImageEntity::class,
@@ -72,7 +73,7 @@ internal data class ImageMetadataEntity(
     ],
 )
 internal data class ImageMetadataStateEntity(
-    @androidx.room3.PrimaryKey val imageIdentityKey: String,
+    val imageIdentityKey: String,
     val source: String,
     val status: String,
     val extractionVersion: Int,
