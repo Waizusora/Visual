@@ -146,4 +146,79 @@ internal interface StorageIndexDao {
         }
         return true
     }
+
+    @Query("SELECT * FROM image_files WHERE identityKey = :identityKey LIMIT 1")
+    suspend fun getImage(identityKey: String): ImageEntity?
+
+    @Upsert
+    suspend fun upsertImage(image: ImageEntity)
+
+    @Upsert
+    suspend fun upsertFolder(folder: FolderEntity)
+
+    @Query(
+        """
+        SELECT * FROM image_files
+        WHERE volumeIdentityKey = :volumeIdentityKey
+          AND byteSize = :byteSize
+          AND format = :format
+          AND sampledFingerprint = :fingerprint
+          AND scanGeneration != :scanGeneration
+        """,
+    )
+    suspend fun findMoveCandidates(
+        volumeIdentityKey: String,
+        byteSize: Long,
+        format: String,
+        fingerprint: String,
+        scanGeneration: String,
+    ): List<ImageEntity>
+
+    @Query("DELETE FROM image_files WHERE identityKey = :identityKey")
+    suspend fun deleteImage(identityKey: String)
+
+    @Query(
+        "DELETE FROM image_files WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration",
+    )
+    suspend fun deleteStaleImages(volumeIdentityKey: String, scanGeneration: String): Int
+
+    @Query(
+        "DELETE FROM image_folders WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration",
+    )
+    suspend fun deleteStaleFolders(volumeIdentityKey: String, scanGeneration: String): Int
+
+    /** Move detection is conservative: a path is changed only for one unique sampled-content match. */
+    @Transaction
+    suspend fun upsertImageBatch(
+        images: List<ImageEntity>,
+        folders: List<FolderEntity>,
+    ) {
+        folders.forEach { upsertFolder(it) }
+        images.forEach { incoming ->
+            val existingAtPath = getImage(incoming.identityKey)
+            val image = if (existingAtPath != null) {
+                incoming.copy(firstSeenAtEpochMillis = existingAtPath.firstSeenAtEpochMillis)
+            } else {
+                incoming
+            }
+            val candidates = findMoveCandidates(
+                volumeIdentityKey = image.volumeIdentityKey,
+                byteSize = image.byteSize,
+                format = image.format,
+                fingerprint = image.sampledFingerprint,
+                scanGeneration = image.scanGeneration,
+            )
+            if (candidates.size == 1 && candidates.single().identityKey != image.identityKey) {
+                deleteImage(candidates.single().identityKey)
+            }
+            upsertImage(image)
+        }
+    }
+
+    /** Called only after a fully completed scan of a still-mounted volume. */
+    @Transaction
+    suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
+        deleteStaleImages(volumeIdentityKey, scanGeneration)
+        deleteStaleFolders(volumeIdentityKey, scanGeneration)
+    }
 }

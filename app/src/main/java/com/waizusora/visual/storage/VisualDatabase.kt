@@ -10,8 +10,10 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
     entities = [
         StorageVolumeEntity::class,
         StorageScanStateEntity::class,
+        FolderEntity::class,
+        ImageEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
 )
 internal abstract class VisualDatabase : RoomDatabase() {
@@ -19,6 +21,7 @@ internal abstract class VisualDatabase : RoomDatabase() {
     abstract fun storageIndexDao(): StorageIndexDao
 
     companion object {
+        private val MIGRATION_1_2 = StorageIndexMigration.MIGRATION_1_2
         @Volatile
         private var instance: VisualDatabase? = null
 
@@ -27,7 +30,9 @@ internal abstract class VisualDatabase : RoomDatabase() {
                 instance ?: Room.databaseBuilder<VisualDatabase>(
                     context.applicationContext,
                     "visual-index.db",
-                ).setDriver(AndroidSQLiteDriver()).build().also { instance = it }
+                ).setDriver(AndroidSQLiteDriver())
+                    .addMigrations(MIGRATION_1_2)
+                    .build().also { instance = it }
             }
     }
 }

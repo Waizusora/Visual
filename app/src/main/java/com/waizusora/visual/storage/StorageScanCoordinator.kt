@@ -93,6 +93,7 @@ internal class StorageScanCoordinator(
 
             var walkResult = emptyWalkResult()
             var emittedFiles = 0
+            val imageIndexer = StorageImageIndexWriter(repository, nowEpochMillis)
 
             try {
                 val root = Path.of(volume.canonicalPath)
@@ -100,6 +101,7 @@ internal class StorageScanCoordinator(
                     root = root,
                     onRegularFile = { absolutePath, relativePath ->
                         emittedFiles++
+                        imageIndexer.accept(volume, absolutePath, relativePath, scanId)
                         onRegularFile(volume, absolutePath, relativePath)
                     },
                     shouldContinue = {
@@ -110,6 +112,7 @@ internal class StorageScanCoordinator(
                     },
                 )
 
+                imageIndexer.flush()
                 currentCoroutineContext().ensureActive()
                 val accessStillGranted = AllFilesAccessManager.hasAccess()
                 val volumeStillAvailable = accessStillGranted &&
@@ -132,6 +135,9 @@ internal class StorageScanCoordinator(
                     else -> "traversal_terminated"
                 }
 
+                if (completed) {
+                    repository.pruneStaleImageIndex(volume.identityKey, scanId)
+                }
                 repository.finishScan(
                     volume = volume,
                     scanId = scanId,
@@ -158,6 +164,7 @@ internal class StorageScanCoordinator(
                     inaccessibleEntries = walkResult.inaccessibleEntries,
                 )
             } catch (cancelled: CancellationException) {
+                runCatching { imageIndexer.flush() }
                 finishWithoutCancellation(
                     volume = volume,
                     scanId = scanId,
@@ -169,6 +176,7 @@ internal class StorageScanCoordinator(
                 )
                 throw cancelled
             } catch (_: Exception) {
+                runCatching { imageIndexer.flush() }
                 val accessStillGranted = AllFilesAccessManager.hasAccess()
                 val volumeStillAvailable = accessStillGranted &&
                     StorageVolumeDiscovery.isStillAvailable(appContext, volume)

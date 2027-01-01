@@ -82,4 +82,12 @@ internal class StorageVolumeRepository(
     }
 
     suspend fun getVolumes(): List<StorageVolumeEntity> = dao.getVolumes()
+
+    suspend fun upsertImageBatch(images: List<ImageEntity>, folders: List<FolderEntity>) {
+        dao.upsertImageBatch(images, folders)
+    }
+
+    suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
+        dao.pruneStaleImageIndex(volumeIdentityKey, scanGeneration)
+    }
 }

@@ -44,15 +44,16 @@
 
 ## Storage volume persistence and scanner integration
 
-- Room 3.0.3 stores `StorageVolumeEntity` and the latest `StorageScanStateEntity`; the database schema starts at version 1 and is exported under `app/schemas`. Room uses the stable AndroidX `AndroidSQLiteDriver` (SQLite 2.7.1) and KSP2 (2.3.15).
+- Room 3.0.3 stores storage volumes, scan state, image files, and image folders. Schema version 2 is exported under `app/schemas`; `StorageIndexMigration.MIGRATION_1_2` adds the image tables and indexes without modifying existing volume/scan rows. Room uses the stable AndroidX `AndroidSQLiteDriver` (SQLite 2.7.1) and KSP2 (2.3.15).
 - `StorageVolumeRepository` applies only successful discovery snapshots. Permission-required and discovery-failed results never mark previously known volumes unavailable.
 - Applying a valid snapshot is transactional: prior volumes are first marked unavailable, then currently readable volumes are upserted while preserving first-seen and last-successful-scan timestamps.
 - `StorageScanCoordinator.create(context)` builds the coordinator from the singleton Room database. A process-wide mutex serializes scan runs; the coordinator handles discovery → Room snapshot → volume revalidation → `StorageTreeWalker` → persisted scan outcome.
 - Scan generations use a per-volume scan ID. A stale scan cannot overwrite the state of a newer generation.
 - A scan is complete only when traversal terminates normally, no entries were inaccessible, All Files Access remains granted, and the same volume identity and mount path remain available after traversal.
 - Permission revocation, removable-volume loss, inaccessible entries, cancellation, and callback failures produce non-success states. Permission loss is recorded separately from physical volume removal. Incomplete scans never purge volume or file-index records.
-- The scanner currently emits regular-file candidates to a callback. File-signature validation, image indexing, folder aggregation, and file-level persistence are separate subsequent work; non-image files are not yet filtered at this boundary.
-- The database is introduced at schema version 1, so there is no prior app database to migrate. Destructive migration fallback is intentionally not enabled; future schema changes must add explicit migrations and commit the exported Room schema.
+- `StorageImageIndexWriter` filters candidates by bounded file-header signatures (not extensions), stores image and folder records in bounded batches, and computes a sampled SHA-256 fingerprint from file size plus the first/last 8 KiB. The detector covers JPEG, PNG, GIF, WebP, BMP, TIFF, HEIF, AVIF, JPEG XL, SVG, PSD, ICO, and selected Fujifilm/Olympus/Panasonic/Canon RAW signatures. TIFF-based RAW formats without a unique container signature are classified as TIFF until metadata-based RAW identification is added.
+- Image identity is a deterministic hash of volume identity plus normalized relative path. A move is recognized conservatively only when exactly one prior record has the same volume, size, format, and sampled fingerprint. Duplicate-content candidates are not guessed as moves.
+- Stale image/folder rows are pruned only after a complete traversal and post-scan permission/volume revalidation. Interrupted, failed, inaccessible, cancelled, permission-revoked, or removed-volume scans never prune the previous index. Index writes are batched (128 images per batch) to bound memory.
 
 ## Photo Viewer
 
