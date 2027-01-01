@@ -23,6 +23,13 @@ This project is currently under active development. Entries are recorded after t
 - Added the exported Room database schema version 1 and CI verification that the generated schema matches the committed schema.
 - Added testing documentation describing the current test coverage and planned module-level regression coverage.
 
+### Added
+
+- Added source-aware Room metadata storage for EXIF, XMP, IPTC-IIM, ICC, RAW, and derived fields, preserving conflicting values with explicit provenance.
+- Added per-image, per-source extraction status records and an atomic replacement path that retains other metadata sources.
+- Added an explicit additive Room migration from schema version 2 to version 3 and mapper tests for unknown tags, empty values, and cross-source conflicts.
+- CI run #107 passed: metadata persistence models, Room schema version 3 export verification, Kotlin unit tests, Android Debug build, Rust tests, formatting, and Clippy.
+
 ### Changed
 - Set the minimum supported Android version to Android 11 (API 30), making All Files Access the sole shared-storage permission model.
 
