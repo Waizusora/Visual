@@ -16,8 +16,7 @@ android {
 
     defaultConfig {
         applicationId = "com.waizusora.visual"
-        // Initial baseline; revisit after the supported-device matrix is approved.
-        minSdk = 26
+        minSdk = 30
         targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
