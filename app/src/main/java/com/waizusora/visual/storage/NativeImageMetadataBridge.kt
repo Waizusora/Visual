@@ -1,6 +1,7 @@
 package com.waizusora.visual.storage
 
 import android.os.ParcelFileDescriptor
+import java.io.FileDescriptor
 import org.json.JSONObject
 
 internal data class NativeImageMetadata(
@@ -25,9 +26,7 @@ internal object NativeImageMetadataBridge {
     @JvmStatic
     private external fun nativeExtractMetadata(ownedFileDescriptor: Int): String
 
-    fun extract(sourceFileDescriptor: Int): NativeImageMetadata {
-        require(sourceFileDescriptor >= 0) { "Source file descriptor must be valid" }
-
+    fun extract(sourceFileDescriptor: FileDescriptor): NativeImageMetadata {
         val json = ParcelFileDescriptor.dup(sourceFileDescriptor).use { duplicate ->
             nativeExtractMetadata(duplicate.detachFd())
         }

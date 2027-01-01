@@ -1,5 +1,6 @@
 package com.waizusora.visual.storage
 
+import java.io.FileDescriptor
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -15,7 +16,7 @@ internal class ImageMetadataNativeExtractor(
 
     suspend fun extractAndPersist(
         imageIdentityKey: String,
-        sourceFileDescriptor: Int,
+        sourceFileDescriptor: FileDescriptor,
     ): NativeImageMetadata = withContext(Dispatchers.IO) {
         val extractedAt = nowEpochMillis()
         try {
