@@ -1,0 +1,63 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 1,
+    "identityHash": "5b36a9b6e0164830fa7ec151fe1d0516",
+    "entities": [
+      {
+        "tableName": "storage_volumes",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`identityKey` TEXT NOT NULL, `canonicalPath` TEXT NOT NULL, `uuid` TEXT, `isPrimary` INTEGER NOT NULL, `isRemovable` INTEGER NOT NULL, `isPersistentIdentity` INTEGER NOT NULL, `lastKnownState` TEXT NOT NULL, `isAvailable` INTEGER NOT NULL, `firstSeenAtEpochMillis` INTEGER NOT NULL, `lastSeenAtEpochMillis` INTEGER NOT NULL, `lastSuccessfulScanAtEpochMillis` INTEGER, PRIMARY KEY(`identityKey`))",
+        "fields": [
+          { "fieldPath": "identityKey", "columnName": "identityKey", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "canonicalPath", "columnName": "canonicalPath", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "uuid", "columnName": "uuid", "affinity": "TEXT" },
+          { "fieldPath": "isPrimary", "columnName": "isPrimary", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "isRemovable", "columnName": "isRemovable", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "isPersistentIdentity", "columnName": "isPersistentIdentity", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "lastKnownState", "columnName": "lastKnownState", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "isAvailable", "columnName": "isAvailable", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "firstSeenAtEpochMillis", "columnName": "firstSeenAtEpochMillis", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "lastSeenAtEpochMillis", "columnName": "lastSeenAtEpochMillis", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "lastSuccessfulScanAtEpochMillis", "columnName": "lastSuccessfulScanAtEpochMillis", "affinity": "INTEGER" }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["identityKey"]
+        }
+      },
+      {
+        "tableName": "storage_scan_states",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`volumeIdentityKey` TEXT NOT NULL, `scanId` TEXT NOT NULL, `status` TEXT NOT NULL, `startedAtEpochMillis` INTEGER NOT NULL, `finishedAtEpochMillis` INTEGER, `regularFilesVisited` INTEGER NOT NULL, `entriesSkipped` INTEGER NOT NULL, `inaccessibleEntries` INTEGER NOT NULL, `errorCategory` TEXT, PRIMARY KEY(`volumeIdentityKey`), FOREIGN KEY(`volumeIdentityKey`) REFERENCES `storage_volumes`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          { "fieldPath": "volumeIdentityKey", "columnName": "volumeIdentityKey", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "scanId", "columnName": "scanId", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "status", "columnName": "status", "affinity": "TEXT", "notNull": true },
+          { "fieldPath": "startedAtEpochMillis", "columnName": "startedAtEpochMillis", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "finishedAtEpochMillis", "columnName": "finishedAtEpochMillis", "affinity": "INTEGER" },
+          { "fieldPath": "regularFilesVisited", "columnName": "regularFilesVisited", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "entriesSkipped", "columnName": "entriesSkipped", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "inaccessibleEntries", "columnName": "inaccessibleEntries", "affinity": "INTEGER", "notNull": true },
+          { "fieldPath": "errorCategory", "columnName": "errorCategory", "affinity": "TEXT" }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": ["volumeIdentityKey"]
+        },
+        "foreignKeys": [
+          {
+            "table": "storage_volumes",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": ["volumeIdentityKey"],
+            "referencedColumns": ["identityKey"]
+          }
+        ]
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5b36a9b6e0164830fa7ec151fe1d0516')"
+    ]
+  }
+}
