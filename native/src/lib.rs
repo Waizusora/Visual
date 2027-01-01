@@ -6,10 +6,14 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 mod jni_bridge;
+mod jpeg_metadata;
 mod metadata;
 mod metadata_extensions;
 mod thumbnail;
 
+pub use jpeg_metadata::{
+    JpegContainerMetadata, JpegMetadataError, extract_jpeg_container_metadata,
+};
 pub use metadata::{
     ImageMetadata, MetadataError, extract_metadata, extract_metadata_from_bytes,
     extract_metadata_from_file,
