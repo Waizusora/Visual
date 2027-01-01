@@ -57,6 +57,7 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.room3.runtime)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.androidx.sqlite.framework)
     ksp(libs.room3.compiler)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
