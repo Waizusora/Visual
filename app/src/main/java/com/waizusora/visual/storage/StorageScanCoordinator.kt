@@ -241,6 +241,16 @@ internal class StorageScanCoordinator(
         val PROCESS_SCAN_MUTEX = Mutex()
     }
 
+    companion object {
+        fun create(context: Context): StorageScanCoordinator {
+            val database = VisualDatabase.getInstance(context)
+            return StorageScanCoordinator(
+                context = context,
+                repository = StorageVolumeRepository(database.storageIndexDao()),
+            )
+        }
+    }
+
     private fun emptyWalkResult() = StorageTreeWalker.WalkResult(
         regularFilesVisited = 0,
         entriesSkipped = 0,
