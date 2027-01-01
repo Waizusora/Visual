@@ -10,8 +10,11 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 image = { version = "=0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
+gamut-iptc = "=3.0.0"
+gamut-xmp = "=3.0.0"
 jni = "=0.22.5"
 kamadak-exif = "=0.6.2"
+moxcms = "=0.9.3"
 thiserror = "=2.0.18"
 
 [dev-dependencies]
