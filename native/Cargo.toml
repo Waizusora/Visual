@@ -9,5 +9,8 @@ name = "visual_image_engine"
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
+image = { version = "=0.25.10", default-features = false, features = ["bmp", "gif", "ico", "jpeg", "png", "tiff", "webp"] }
+kamadak-exif = "=0.6.2"
+thiserror = "=2.0.18"
 
 [dev-dependencies]

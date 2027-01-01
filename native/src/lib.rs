@@ -1,10 +1,15 @@
 //! Native image engine for Visual.
 //!
-//! The JNI boundary and decoder pipeline are added in later implementation stages.
-//! Keep this crate dependency-light until each decoder and metadata dependency has
-//! passed release, license, ABI, and compatibility audits.
+//! This crate owns image inspection and thumbnail generation. Android/JNI integration
+//! is intentionally kept separate so native routines can be tested without a device.
 
 #![deny(unsafe_op_in_unsafe_fn)]
+
+mod metadata;
+mod thumbnail;
+
+pub use metadata::{ImageMetadata, MetadataError, extract_metadata, extract_metadata_from_bytes};
+pub use thumbnail::{ThumbnailError, generate_thumbnail, generate_thumbnail_from_bytes};
 
 /// Returns the native engine's bootstrap version.
 pub fn engine_version() -> &'static str {
