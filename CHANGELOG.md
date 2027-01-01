@@ -57,7 +57,6 @@ This project is currently under active development. Entries are recorded after t
 - Prune stale image and folder records only after a fully completed scan of a still-available volume; interrupted and failed scans retain previous index entries.
 
 ### Added
-### Added
 - Added native XMP packet parsing with canonical serialization, IPTC-IIM parsing with dataset order and raw-byte preservation, and ICC profile header validation/inspection primitives.
 - Added Rust unit coverage for XMP parsing/canonicalization, IPTC-IIM dataset preservation, and invalid ICC profile handling. These are parser primitives only; container extraction, metadata persistence, and ICC color transforms remain pending.
 
