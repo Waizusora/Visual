@@ -54,6 +54,16 @@ jobs:
             ndk/30.0.16248370 \
             platform-tools
 
+      - name: Set up Rust Android targets and cargo-ndk
+        run: |
+          rustup toolchain install stable --profile minimal \
+            --target aarch64-linux-android \
+            --target armv7-linux-androideabi \
+            --target x86_64-linux-android
+          rustup default stable
+          cargo install cargo-ndk --version 4.1.2 --locked
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
       - name: Android dependency tree
         run: gradle :app:dependencies --configuration debugRuntimeClasspath
 
