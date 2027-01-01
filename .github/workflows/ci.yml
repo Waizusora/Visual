@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   android:
-    name: Android debug build
+    name: Android debug build and dependency audit
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
@@ -54,11 +54,17 @@ jobs:
             ndk/30.0.16248370 \
             platform-tools
 
+      - name: Android dependency tree
+        run: gradle :app:dependencies --configuration debugRuntimeClasspath
+
+      - name: Gradle plugin dependency tree
+        run: gradle buildEnvironment
+
       - name: Verify Android build
         run: gradle :app:assembleDebug --stacktrace
 
   rust:
-    name: Rust tests and lint
+    name: Rust tests, lint, and dependency audit
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -68,6 +74,12 @@ jobs:
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt --component clippy
           rustup default stable
+
+      - name: Rust dependency metadata
+        run: cargo metadata --manifest-path native/Cargo.toml --format-version 1 --no-deps
+
+      - name: Rust dependency tree and features
+        run: cargo tree --manifest-path native/Cargo.toml --all-targets --all-features
 
       - name: Rust format
         run: cargo fmt --manifest-path native/Cargo.toml --all -- --check
