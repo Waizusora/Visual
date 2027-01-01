@@ -29,6 +29,7 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the approved architecture a
 ## Build prerequisites
 
 - JDK 17
+- Android CLI
 - Android SDK Platform 37.2
 - Android SDK Build Tools 36.0.0
 - Android NDK 30.0.16248370
@@ -37,4 +38,4 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the approved architecture a
 
 ## Build
 
-The GitHub Actions workflow provisions Gradle directly and runs the initial Android and Rust verification jobs. A checked-in Gradle Wrapper will be added when its official wrapper JAR can be generated and verified.
+GitHub Actions installs Google's Android CLI, provisions the pinned Android SDK packages through `android sdk install`, and builds the debug target through `android build :app@debug`. Rust formatting, tests, and Clippy run in a separate CI job.
