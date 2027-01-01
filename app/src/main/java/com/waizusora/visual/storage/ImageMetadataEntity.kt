@@ -72,7 +72,8 @@ internal data class ImageMetadataEntity(
     ],
 )
 internal data class ImageMetadataStateEntity(
-    @PrimaryKey val imageIdentityKey: String,
+    @androidx.room3.PrimaryKey val imageIdentityKey: String,
+    val source: String,
     val status: String,
     val extractionVersion: Int,
     val extractedAtEpochMillis: Long,

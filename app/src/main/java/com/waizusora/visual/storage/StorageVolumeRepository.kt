@@ -119,6 +119,7 @@ internal class StorageVolumeRepository(
             values = rows,
             state = ImageMetadataStateEntity(
                 imageIdentityKey = imageIdentityKey,
+                source = source,
                 status = status,
                 extractionVersion = extractionVersion,
                 extractedAtEpochMillis = extractedAtEpochMillis,

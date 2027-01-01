@@ -237,8 +237,8 @@ internal interface StorageIndexDao {
     )
     suspend fun getMetadataSource(imageIdentityKey: String, source: String): List<ImageMetadataEntity>
 
-    @Query("SELECT * FROM image_metadata_states WHERE imageIdentityKey = :imageIdentityKey LIMIT 1")
-    suspend fun getMetadataState(imageIdentityKey: String): ImageMetadataStateEntity?
+    @Query("SELECT * FROM image_metadata_states WHERE imageIdentityKey = :imageIdentityKey AND source = :source LIMIT 1")
+    suspend fun getMetadataState(imageIdentityKey: String, source: String): ImageMetadataStateEntity?
 
     @Query("DELETE FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source")
     suspend fun deleteMetadataSource(imageIdentityKey: String, source: String): Int

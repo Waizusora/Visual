@@ -29,16 +29,16 @@ internal object ImageMetadataMigration {
                 """
                 CREATE TABLE IF NOT EXISTS `image_metadata_states` (
                     `imageIdentityKey` TEXT NOT NULL,
+                    `source` TEXT NOT NULL,
                     `status` TEXT NOT NULL,
                     `extractionVersion` INTEGER NOT NULL,
                     `extractedAtEpochMillis` INTEGER NOT NULL,
                     `errorCategory` TEXT,
-                    PRIMARY KEY(`imageIdentityKey`),
+                    PRIMARY KEY(`imageIdentityKey`, `source`),
                     FOREIGN KEY(`imageIdentityKey`) REFERENCES `image_files`(`identityKey`) ON UPDATE NO ACTION ON DELETE CASCADE
                 )
                 """.trimIndent(),
             )
-            connection.execSQL("CREATE INDEX IF NOT EXISTS `index_image_metadata_states_imageIdentityKey` ON `image_metadata_states` (`imageIdentityKey`)")
         }
     }
 }
