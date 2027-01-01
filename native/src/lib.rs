@@ -6,17 +6,17 @@
 #![deny(unsafe_op_in_unsafe_fn)]
 
 mod jni_bridge;
-mod metadata_extensions;
 mod metadata;
+mod metadata_extensions;
 mod thumbnail;
 
-pub use metadata_extensions::{
-    IccProfileMetadata, IptcDataset, IptcIimMetadata, MetadataExtensionError, XmpMetadata,
-    inspect_icc_profile, parse_iptc_iim, parse_xmp_packet,
-};
 pub use metadata::{
     ImageMetadata, MetadataError, extract_metadata, extract_metadata_from_bytes,
     extract_metadata_from_file,
+};
+pub use metadata_extensions::{
+    IccProfileMetadata, IptcDataset, IptcIimMetadata, MetadataExtensionError, XmpMetadata,
+    inspect_icc_profile, parse_iptc_iim, parse_xmp_packet,
 };
 pub use thumbnail::{ThumbnailError, generate_thumbnail, generate_thumbnail_from_bytes};
 

@@ -51,7 +51,8 @@ pub enum MetadataExtensionError {
 
 /// Parses one XMP packet. The parser enforces UTF-8/XML and bounded nesting.
 pub fn parse_xmp_packet(bytes: &[u8]) -> Result<XmpMetadata, MetadataExtensionError> {
-    let parsed = XmpMeta::parse(bytes).map_err(|error| MetadataExtensionError::Xmp(error.to_string()))?;
+    let parsed =
+        XmpMeta::parse(bytes).map_err(|error| MetadataExtensionError::Xmp(error.to_string()))?;
     Ok(XmpMetadata {
         properties: parsed.properties.len(),
         canonical_packet: parsed.to_bytes(),
@@ -60,12 +61,17 @@ pub fn parse_xmp_packet(bytes: &[u8]) -> Result<XmpMetadata, MetadataExtensionEr
 
 /// Parses an IPTC-IIM dataset stream and preserves every dataset in wire order.
 pub fn parse_iptc_iim(bytes: &[u8]) -> Result<IptcIimMetadata, MetadataExtensionError> {
-    let parsed = IimBlock::parse(bytes).map_err(|error| MetadataExtensionError::Iptc(error.to_string()))?;
-    let datasets = parsed.datasets.into_iter().map(|dataset| IptcDataset {
-        record: dataset.record,
-        dataset: dataset.dataset,
-        raw_value: dataset.data,
-    }).collect::<Vec<_>>();
+    let parsed =
+        IimBlock::parse(bytes).map_err(|error| MetadataExtensionError::Iptc(error.to_string()))?;
+    let datasets = parsed
+        .datasets
+        .into_iter()
+        .map(|dataset| IptcDataset {
+            record: dataset.record,
+            dataset: dataset.dataset,
+            raw_value: dataset.data,
+        })
+        .collect::<Vec<_>>();
     Ok(IptcIimMetadata {
         dataset_count: datasets.len(),
         datasets,
@@ -91,7 +97,11 @@ mod tests {
     #[test]
     fn parses_and_canonicalizes_xmp_packet() {
         let mut packet = XmpMeta::new();
-        packet.set_text("http://purl.org/dc/elements/1.1/", "description", "Visual test");
+        packet.set_text(
+            "http://purl.org/dc/elements/1.1/",
+            "description",
+            "Visual test",
+        );
         let encoded = packet.to_bytes();
         let parsed = parse_xmp_packet(&encoded).expect("valid XMP");
         assert_eq!(parsed.properties, 1);
@@ -106,15 +116,26 @@ mod tests {
     fn parses_iptc_iim_and_preserves_dataset_order_and_bytes() {
         let block = IimBlock {
             datasets: vec![
-                gamut_iptc::IimDataSet { record: 2, dataset: 0, data: vec![0, 4] },
-                gamut_iptc::IimDataSet { record: 2, dataset: 25, data: b"landscape".to_vec() },
+                gamut_iptc::IimDataSet {
+                    record: 2,
+                    dataset: 0,
+                    data: vec![0, 4],
+                },
+                gamut_iptc::IimDataSet {
+                    record: 2,
+                    dataset: 25,
+                    data: b"landscape".to_vec(),
+                },
             ],
         };
         let encoded = block.encode().expect("IIM fixture");
         let parsed = parse_iptc_iim(&encoded).expect("valid IIM");
         assert_eq!(parsed.dataset_count, 2);
         assert_eq!(parsed.datasets[1].raw_value, b"landscape");
-        assert_eq!((parsed.datasets[1].record, parsed.datasets[1].dataset), (2, 25));
+        assert_eq!(
+            (parsed.datasets[1].record, parsed.datasets[1].dataset),
+            (2, 25)
+        );
     }
 
     #[test]
