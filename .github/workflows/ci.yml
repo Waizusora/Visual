@@ -72,6 +72,7 @@ jobs:
             echo "=== $schema_file ==="
             cat "$schema_file"
           done <<< "$schema_files"
+          git diff --exit-code -- app/schemas
 
       - name: Verify Android build
         run: gradle :app:assembleDebug --stacktrace
