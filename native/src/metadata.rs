@@ -34,7 +34,9 @@ pub enum MetadataError {
 /// best-effort: images without EXIF remain valid and return an empty tag map.
 pub fn extract_metadata(path: impl AsRef<std::path::Path>) -> Result<ImageMetadata, MetadataError> {
     let path = path.as_ref();
-    let (width, height) = ImageReader::open(path)?.with_guessed_format()?.into_dimensions()?;
+    let (width, height) = ImageReader::open(path)?
+        .with_guessed_format()?
+        .into_dimensions()?;
     let exif_fields = File::open(path)
         .ok()
         .and_then(|file| read_exif(BufReader::new(file)));
@@ -62,10 +64,10 @@ pub fn extract_metadata_from_bytes(bytes: &[u8]) -> Result<ImageMetadata, Metada
     })
 }
 
-fn read_exif<R: std::io::BufRead + std::io::Seek>(
-    reader: R,
-) -> Option<BTreeMap<String, String>> {
-    let exif = exif::Reader::new().read_from_container(&mut std::io::BufReader::new(reader)).ok()?;
+fn read_exif<R: std::io::BufRead + std::io::Seek>(reader: R) -> Option<BTreeMap<String, String>> {
+    let exif = exif::Reader::new()
+        .read_from_container(&mut std::io::BufReader::new(reader))
+        .ok()?;
     let mut fields = BTreeMap::new();
     for field in exif.fields() {
         fields.insert(
