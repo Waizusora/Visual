@@ -1,34 +1,18 @@
 package com.waizusora.visual.storage
 
-/**
- * Persistence boundary for storage-volume snapshots and scan generations.
- */
-internal class StorageVolumeRepository(
-    private val dao: StorageIndexDao,
-) {
+/** Persistence boundary for storage-volume snapshots and scan generations. */
+internal class StorageVolumeRepository(private val dao: StorageIndexDao) {
 
-    suspend fun synchronizeDiscovery(
-        result: StorageVolumeDiscovery.Result,
-        nowEpochMillis: Long,
-    ): Boolean {
+    suspend fun synchronizeDiscovery(result: StorageVolumeDiscovery.Result, nowEpochMillis: Long): Boolean {
         if (
             result.status != StorageVolumeDiscovery.Status.READY &&
             result.status != StorageVolumeDiscovery.Status.NO_READABLE_VOLUMES
-        ) {
-            return false
-        }
-
-        dao.applyDiscoverySnapshot(
-            result.volumes.map { StorageVolumeEntity.from(it, nowEpochMillis) },
-        )
+        ) return false
+        dao.applyDiscoverySnapshot(result.volumes.map { StorageVolumeEntity.from(it, nowEpochMillis) })
         return true
     }
 
-    suspend fun beginScan(
-        volume: StorageVolumeDescriptor,
-        scanId: String,
-        startedAtEpochMillis: Long,
-    ) {
+    suspend fun beginScan(volume: StorageVolumeDescriptor, scanId: String, startedAtEpochMillis: Long) {
         dao.beginScan(
             volume = StorageVolumeEntity.from(volume, startedAtEpochMillis),
             state = StorageScanStateEntity(
@@ -64,24 +48,16 @@ internal class StorageVolumeRepository(
         volumeState = volume.state,
     )
 
-    suspend fun markUnavailable(
-        identityKey: String,
-        nowEpochMillis: Long,
-        reason: String = "unavailable",
-    ) {
-        dao.updateVolumeAvailability(
-            identityKey = identityKey,
-            available = false,
-            state = reason,
-            seenAtEpochMillis = nowEpochMillis,
-        )
+    suspend fun markUnavailable(identityKey: String, nowEpochMillis: Long, reason: String = "unavailable") {
+        dao.updateVolumeAvailability(identityKey, false, reason, nowEpochMillis)
     }
 
     suspend fun getVolumes(): List<StorageVolumeEntity> = dao.getVolumes()
 
-    suspend fun upsertImageBatch(images: List<ImageEntity>, folders: List<FolderEntity>) {
-        dao.upsertImageBatch(images, folders)
-    }
+    suspend fun upsertImageBatch(
+        images: List<ImageEntity>,
+        folders: List<FolderEntity>,
+    ): List<ImageEntity> = dao.upsertImageBatch(images, folders)
 
     suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
         dao.pruneStaleImageIndex(volumeIdentityKey, scanGeneration)
@@ -94,10 +70,6 @@ internal class StorageVolumeRepository(
         }
     }
 
-    /**
-     * Atomically replaces values for one metadata source and records extraction
-     * status. Other sources remain intact so conflicts and provenance are preserved.
-     */
     suspend fun replaceMetadataSource(
         imageIdentityKey: String,
         source: String,
@@ -114,20 +86,30 @@ internal class StorageVolumeRepository(
             ImageMetadataStateEntity.FAILED,
         ))
         val rows = ImageMetadataMapper.fromFields(
-            imageIdentityKey = imageIdentityKey,
-            source = source,
-            fields = fields,
-            extractionVersion = extractionVersion,
-            extractedAtEpochMillis = extractedAtEpochMillis,
+            imageIdentityKey, source, fields, extractionVersion, extractedAtEpochMillis,
         )
         dao.replaceMetadataSource(
-            imageIdentityKey = imageIdentityKey,
-            source = source,
-            values = rows,
-            state = ImageMetadataStateEntity(
+            imageIdentityKey,
+            source,
+            rows,
+            ImageMetadataStateEntity(
+                imageIdentityKey, source, status, extractionVersion, extractedAtEpochMillis, errorCategory,
+            ),
+        )
+    }
+
+    suspend fun recordMetadataFailure(
+        imageIdentityKey: String,
+        source: String,
+        extractionVersion: Int,
+        extractedAtEpochMillis: Long,
+        errorCategory: String,
+    ) {
+        dao.recordMetadataFailure(
+            ImageMetadataStateEntity(
                 imageIdentityKey = imageIdentityKey,
                 source = source,
-                status = status,
+                status = ImageMetadataStateEntity.FAILED,
                 extractionVersion = extractionVersion,
                 extractedAtEpochMillis = extractedAtEpochMillis,
                 errorCategory = errorCategory,

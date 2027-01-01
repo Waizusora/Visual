@@ -10,37 +10,33 @@ gradle :app:testDebugUnitTest
 
 The CI Android job runs this task before assembling the debug APK.
 
-### Current tested production logic
+## Current tested production logic
 
-- `StorageAccessPolicy`: API 30 (Android 11) is the minimum supported platform. API levels below 30 are unsupported; API 30 and newer require All Files Access, with no legacy-permission fallback.
-- `StorageScanPolicy`: deterministic filtering for hidden entries, hidden ancestors, symbolic links, absolute/traversal paths, and protected Android directories.
-- `StorageTreeWalker`: filesystem traversal that prunes hidden/protected subtrees, emits regular files only, does not follow symbolic links, and counts inaccessible entries.
-- `AllFilesAccessManager`: Android platform adapter that reads the All Files Access grant and creates app-specific and general Settings intents.
-- `StorageVolumeIdentityPolicy`: primary-volume and UUID identities, with explicit session-only fallback for UUID-less non-primary volumes.
-- `StorageVolumePolicy`: mounted/read-only state, root readability, and stale-snapshot identity checks.
-- `StorageVolumeDiscovery`: Android `StorageManager` adapter that filters mounted readable volumes and revalidates availability; device-level removable-volume behavior still requires physical-device testing.
-- `StorageVolumeEntity`: mapping tests verify that first-seen and last-successful-scan timestamps survive remount/path updates.
-- `StorageScanCompletionPolicy`: only a complete traversal with continued permission and volume availability is accepted as complete.
-- `StorageTreeWalker`: early termination is reported distinctly so a cancelled or interrupted traversal cannot be mistaken for a complete scan.
-- `ImageFormatDetector`: signature-based detection for common raster, modern, vector, and selected RAW container headers; unknown and truncated headers are rejected.
-- `StorageImageIndexWriter`: bounded 128-image Room batches, stable volume/path identities, sampled-content fingerprints, and conservative unique-match move detection.
-- `StorageIndexDao`: transactional image/folder upserts and stale-index pruning; pruning is invoked only after a completed scan. Room 1→2 migration is explicit and schema generation is build-verified; Android-backed transaction and migration-preservation tests remain required.
-- `Android/media` remains eligible for scanning.
+- Storage access policy: Android 11 (API 30) minimum and All Files Access only.
+- Storage path policy and tree walker: hidden/protected paths, symlinks, early termination, and inaccessible entries.
+- Storage volume identity/discovery: primary, UUID-backed removable volumes, mounted state, and fresh availability checks.
+- Storage scan completion: successful pruning requires complete traversal and continued access/volume availability.
+- Image format detection: bounded file signatures rather than extensions.
+- Image index writer and DAO: bounded 128-image batches, sampled fingerprints, stable identities, and stale-row pruning only after complete scans.
+- Metadata extraction policy: unchanged images with current COMPLETE EXIF state are skipped; new/changed, missing, stale, failed, and outdated metadata is queued.
+- Metadata queue: process-scoped bounded channel (256 pending) and two IO workers; metadata work does not block scan completion.
+- Metadata JNI: Kotlin duplicates the source descriptor, transfers the duplicate to Rust, and receives dimensions and EXIF fields. Rust closes the owned descriptor.
+- Native ABIs built and packaged by CI: `arm64-v8a` and `x86_64` only.
 
-### Scanner and permission boundary
+## Scanner and metadata boundary
 
-`StorageAccessPolicy` evaluates API level and grant state. `AllFilesAccessManager` obtains the real grant state from `Environment.isExternalStorageManager()`. The activity opens the app-specific All Files Access Settings page, falls back to the general page if the app-specific action cannot be handled, and refreshes the permission state in `onResume`. No legacy storage permission fallback is present.
+The scanner persists image candidates in batches. DAO upserts return only records requiring EXIF extraction. A successful current extraction is reused on later scans when the file size, modification time, and format are unchanged. Changed files are marked STALE while their previous metadata payload is retained until a replacement succeeds.
 
-`StorageScanPolicy` does not access the filesystem and does not determine whether an entry is a symlink or hidden. `StorageTreeWalker` obtains hidden and symlink information from the filesystem and applies the path policy during traversal. It does not follow symbolic links. `StorageVolumeDiscovery` provides a fresh immutable snapshot of currently mounted readable roots. `StorageVolumeRepository` persists valid snapshots and scan generations in Room. `StorageScanCoordinator` invokes the walker, feeds regular-file candidates to `StorageImageIndexWriter`, and records completion only after post-scan permission and volume checks. Only recognized image signatures enter the image index. Stale rows are pruned only after a fully completed scan; partial writes from interrupted scans may add newly observed records but never delete older records.
+Metadata workers independently revalidate All Files Access, volume availability, path containment, symlink status, and file size/modification time before opening files. Each worker opens the file on IO and passes its descriptor to the JNI bridge, which duplicates and transfers ownership of the duplicate. The queue has a fixed capacity; if it is full, the unqueued image remains eligible and is retried on the next scan. Metadata failures are persisted as FAILED without deleting the last successfully extracted values. The scanner does not await the queue.
 
-### Planned test coverage as implementation lands
+## Planned regression coverage
 
-- Storage: device-level Settings round-trip, permission revocation, internal/SD-card discovery and removal, remount identity behavior, hidden-directory pruning, symlink exclusion, Android/media inclusion, Android/data and Android/obb exclusion, interrupted scan recovery.
-- Index: Android-backed Room transaction and 1→2 migration-preservation tests, exported-schema review, stable identities, sampled-fingerprint move detection, stale-entry pruning, and incomplete-scan safety. Verify files with misleading extensions, extensionless images, duplicate content, changed size/mtime, file moves, and image deletion.
-- Physical storage: verify internal storage and SD card discovery, successful scan persistence, SD-card removal during traversal, permission revocation, and remount behavior on real Android devices.
-- Metadata: field provenance, conflicting tags, absent fields, and extraction failures.
-- Cache: key invalidation, bounded eviction, atomic writes, cancellation, and concurrent access.
-- Viewer state: navigation reset, zoom/pan transitions, stale-result suppression, and request cancellation.
-- JNI: handle validation, DirectByteBuffer capacity/stride checks, descriptor ownership, cancellation, and release lifecycle.
+- Room transaction tests for new/unchanged/changed image batches, EXIF state invalidation, and metadata payload retention.
+- Queue integration tests for permission revocation, removable-volume loss, changed files between indexing and extraction, and bounded queue saturation.
+- Android-backed descriptor ownership and native extraction tests.
+- Physical-device tests on ARMv8 Android hardware and x86-64 Android emulator.
+- EXIF/XMP/IPTC/ICC provenance, conflict, and parser-failure tests.
+- Cache key invalidation, bounded eviction, atomic writes, and cancellation.
+- Viewer lifecycle, zoom/pan transitions, stale-result suppression, and request cancellation.
 
 Tests must exercise implemented production behavior. Do not add placeholder tests that merely assert constants or duplicate implementation logic.

@@ -18,14 +18,12 @@ val buildRustAndroid by tasks.registering(Exec::class) {
     inputs.file(nativeManifest)
     workingDir(rootProject.file("native"))
     outputs.file(jniOutput.file("arm64-v8a/libvisual_image_engine.so"))
-    outputs.file(jniOutput.file("armeabi-v7a/libvisual_image_engine.so"))
     outputs.file(jniOutput.file("x86_64/libvisual_image_engine.so"))
 
     environment("CARGO_NDK_PLATFORM", "30")
     commandLine(
         "cargo", "ndk",
         "-t", "arm64-v8a",
-        "-t", "armeabi-v7a",
         "-t", "x86_64",
         "-o", jniOutput.asFile.absolutePath,
         "build", "--release",
@@ -54,13 +52,11 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
+            abiFilters += listOf("arm64-v8a", "x86_64")
         }
     }
 
-    buildFeatures {
-        compose = true
-    }
+    buildFeatures { compose = true }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -68,9 +64,7 @@ android {
     }
 
     packaging {
-        jniLibs {
-            useLegacyPackaging = false
-        }
+        jniLibs { useLegacyPackaging = false }
     }
 
     testOptions {
@@ -91,6 +85,5 @@ dependencies {
     ksp(libs.room3.compiler)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
-
     testImplementation(libs.junit)
 }

@@ -82,9 +82,7 @@ internal interface StorageIndexDao {
     ): Int
 
     @Transaction
-    suspend fun applyDiscoverySnapshot(
-        incomingVolumes: List<StorageVolumeEntity>,
-    ) {
+    suspend fun applyDiscoverySnapshot(incomingVolumes: List<StorageVolumeEntity>) {
         markAllVolumesUnavailable()
         for (incoming in incomingVolumes) {
             val previous = getVolume(incoming.identityKey)
@@ -99,10 +97,7 @@ internal interface StorageIndexDao {
     }
 
     @Transaction
-    suspend fun beginScan(
-        volume: StorageVolumeEntity,
-        state: StorageScanStateEntity,
-    ) {
+    suspend fun beginScan(volume: StorageVolumeEntity, state: StorageScanStateEntity) {
         val previous = getVolume(volume.identityKey)
         upsertVolume(
             volume.copy(
@@ -114,10 +109,7 @@ internal interface StorageIndexDao {
         upsertScanState(state)
     }
 
-    /**
-     * Finishes only the matching generation. An older scan cannot overwrite
-     * the status or successful timestamp of a newer scan for the same volume.
-     */
+    /** Finishes only the matching generation; an older scan cannot overwrite a newer one. */
     @Transaction
     suspend fun finishScan(
         identityKey: String,
@@ -177,67 +169,78 @@ internal interface StorageIndexDao {
         scanGeneration: String,
     ): List<ImageEntity>
 
-    @Query(
-        "DELETE FROM image_files WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration",
-    )
+    @Query("DELETE FROM image_files WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration")
     suspend fun deleteStaleImages(volumeIdentityKey: String, scanGeneration: String): Int
 
-    @Query(
-        "DELETE FROM image_folders WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration",
-    )
+    @Query("DELETE FROM image_folders WHERE volumeIdentityKey = :volumeIdentityKey AND scanGeneration != :scanGeneration")
     suspend fun deleteStaleFolders(volumeIdentityKey: String, scanGeneration: String): Int
 
-    /** Move detection is conservative: a path is changed only for one unique sampled-content match. */
     @Transaction
     suspend fun upsertImageBatch(
         images: List<ImageEntity>,
         folders: List<FolderEntity>,
-    ) {
+    ): List<ImageEntity> {
         folders.forEach { upsertFolder(it) }
-        images.forEach { incoming ->
-            val existingAtPath = getImage(incoming.identityKey)
-            val image = if (existingAtPath != null) {
-                incoming.copy(firstSeenAtEpochMillis = existingAtPath.firstSeenAtEpochMillis)
+        val extractionCandidates = ArrayList<ImageEntity>()
+        for (incoming in images) {
+            val existing = getImage(incoming.identityKey)
+            val changed = existing == null ||
+                existing.byteSize != incoming.byteSize ||
+                existing.modifiedAtEpochMillis != incoming.modifiedAtEpochMillis ||
+                existing.format != incoming.format
+            val state = getMetadataState(incoming.identityKey, ImageMetadataEntity.SOURCE_EXIF)
+            val shouldExtract = MetadataExtractionPolicy.shouldEnqueue(changed, state)
+
+            val moveCandidate = if (existing == null) {
+                findMoveCandidates(
+                    volumeIdentityKey = incoming.volumeIdentityKey,
+                    byteSize = incoming.byteSize,
+                    format = incoming.format,
+                    fingerprint = incoming.sampledFingerprint,
+                    scanGeneration = incoming.scanGeneration,
+                ).singleOrNull()
             } else {
-                incoming
+                null
             }
-            val candidates = findMoveCandidates(
-                volumeIdentityKey = image.volumeIdentityKey,
-                byteSize = image.byteSize,
-                format = image.format,
-                fingerprint = image.sampledFingerprint,
-                scanGeneration = image.scanGeneration,
-            )
-            val uniqueMove = candidates.singleOrNull()?.takeIf {
-                existingAtPath == null && it.identityKey != image.identityKey
-            }
-            val preservedImage = when {
-                existingAtPath != null -> image.copy(
-                    firstSeenAtEpochMillis = existingAtPath.firstSeenAtEpochMillis,
+            val preserved = when {
+                existing != null && !changed -> incoming.copy(
+                    firstSeenAtEpochMillis = existing.firstSeenAtEpochMillis,
+                    width = existing.width,
+                    height = existing.height,
                 )
-                uniqueMove != null -> image.copy(
-                    firstSeenAtEpochMillis = uniqueMove.firstSeenAtEpochMillis,
-                )
-                else -> image
+                existing != null -> incoming.copy(firstSeenAtEpochMillis = existing.firstSeenAtEpochMillis)
+                moveCandidate != null -> incoming.copy(firstSeenAtEpochMillis = moveCandidate.firstSeenAtEpochMillis)
+                else -> incoming
             }
-            upsertImage(preservedImage)
+            upsertImage(preserved)
+
+            if (shouldExtract) {
+                if (changed && state != null) {
+                    upsertMetadataState(
+                        state.copy(
+                            status = ImageMetadataStateEntity.STALE,
+                            errorCategory = "file_changed",
+                        ),
+                    )
+                }
+                extractionCandidates += preserved
+            }
         }
+        return extractionCandidates
     }
 
-    /** Called only after a fully completed scan of a still-mounted volume. */
     @Transaction
     suspend fun pruneStaleImageIndex(volumeIdentityKey: String, scanGeneration: String) {
         val activeScan = getScanState(volumeIdentityKey)
-        if (activeScan?.scanId != scanGeneration || activeScan.status != StorageScanStateEntity.RUNNING) {
-            return
-        }
+        if (activeScan?.scanId != scanGeneration || activeScan.status != StorageScanStateEntity.RUNNING) return
         deleteStaleImages(volumeIdentityKey, scanGeneration)
         deleteStaleFolders(volumeIdentityKey, scanGeneration)
     }
 
-    @Query(
-        "SELECT * FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source ORDER BY fieldKey",
-    )
+    @Query("SELECT * FROM storage_scan_states WHERE volumeIdentityKey = :identityKey LIMIT 1")
+    suspend fun getScanState(volumeIdentityKey: String): StorageScanStateEntity?
+
+    @Query("SELECT * FROM image_metadata WHERE imageIdentityKey = :imageIdentityKey AND source = :source ORDER BY fieldKey")
     suspend fun getMetadataSource(imageIdentityKey: String, source: String): List<ImageMetadataEntity>
 
     @Query("SELECT * FROM image_metadata_states WHERE imageIdentityKey = :imageIdentityKey AND source = :source LIMIT 1")
@@ -252,7 +255,6 @@ internal interface StorageIndexDao {
     @Upsert
     suspend fun upsertMetadataState(state: ImageMetadataStateEntity)
 
-    /** Replace one parser's output atomically without disturbing other metadata sources. */
     @Transaction
     suspend fun replaceMetadataSource(
         imageIdentityKey: String,
@@ -265,4 +267,8 @@ internal interface StorageIndexDao {
         upsertMetadataState(state)
     }
 
+    @Transaction
+    suspend fun recordMetadataFailure(state: ImageMetadataStateEntity) {
+        upsertMetadataState(state)
+    }
 }

@@ -85,5 +85,6 @@ internal data class ImageMetadataStateEntity(
         const val PARTIAL = "PARTIAL"
         const val UNSUPPORTED = "UNSUPPORTED"
         const val FAILED = "FAILED"
+        const val STALE = "STALE"
     }
 }

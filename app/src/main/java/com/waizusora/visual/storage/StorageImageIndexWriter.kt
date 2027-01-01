@@ -5,18 +5,18 @@ import java.nio.file.Path
 import java.security.MessageDigest
 import kotlinx.coroutines.runBlocking
 
-/**
- * Bounded batch writer used by the synchronous NIO tree visitor.
- * At most BATCH_SIZE images/folders are retained in memory before a Room transaction.
- */
+/** Bounded writer for Room image/folder batches, with non-blocking metadata queue handoff. */
 internal class StorageImageIndexWriter(
     private val repository: StorageVolumeRepository,
     private val now: () -> Long = System::currentTimeMillis,
+    private val onMetadataCandidates: (List<ImageEntity>) -> Unit = {},
 ) {
     private val images = ArrayList<ImageEntity>(BATCH_SIZE)
     private val folders = LinkedHashMap<String, FolderEntity>()
+    private var activeVolume: StorageVolumeDescriptor? = null
 
     fun accept(volume: StorageVolumeDescriptor, path: Path, relativePath: String, scanId: String) {
+        activeVolume = volume
         val format = ImageFormatDetector.detect(path) ?: return
         val attributes = java.nio.file.Files.readAttributes(
             path,
@@ -51,7 +51,6 @@ internal class StorageImageIndexWriter(
                 lastSeenAtEpochMillis = seenAt,
             )
         }
-        // The volume root is represented as the parent of top-level image files.
         if (parent.isEmpty()) {
             folders[folderId] = FolderEntity(folderId, volume.identityKey, "", "", null, scanId, seenAt)
         }
@@ -78,9 +77,10 @@ internal class StorageImageIndexWriter(
         if (images.isEmpty() && folders.isEmpty()) return
         val imageBatch = images.toList()
         val folderBatch = folders.values.toList()
-        runBlocking { repository.upsertImageBatch(imageBatch, folderBatch) }
+        val candidates = runBlocking { repository.upsertImageBatch(imageBatch, folderBatch) }
         images.clear()
         folders.clear()
+        if (candidates.isNotEmpty()) onMetadataCandidates(candidates)
     }
 
     private fun fingerprint(path: Path, size: Long): String {
