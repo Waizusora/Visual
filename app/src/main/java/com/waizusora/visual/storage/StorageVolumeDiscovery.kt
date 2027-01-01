@@ -1,10 +1,9 @@
 package com.waizusora.visual.storage
 
 import android.content.Context
-import android.os.Environment
 import android.os.storage.StorageManager
 import android.os.storage.StorageVolume
-import java.io.File
+import java.nio.file.Files
 
 /**
  * Discovers currently readable shared-storage volumes through StorageManager.
@@ -45,9 +44,13 @@ internal object StorageVolumeDiscovery {
 
         var unavailable = 0
         val descriptors = storageManager.storageVolumes.mapNotNull { volume ->
-            runCatching { describe(context, volume) }
-                .getOrNull()
-                .also { if (it == null) unavailable++ }
+            val descriptor = try {
+                describe(volume)
+            } catch (_: Exception) {
+                null
+            }
+            if (descriptor == null) unavailable++
+            descriptor
         }.distinctBy { it.identityKey to it.canonicalPath }
 
         return Result(
@@ -73,10 +76,7 @@ internal object StorageVolumeDiscovery {
         return current.volumes.any { StorageVolumePolicy.isSameVolume(expected, it) }
     }
 
-    private fun describe(
-        context: Context,
-        volume: StorageVolume,
-    ): StorageVolumeDescriptor? {
+    private fun describe(volume: StorageVolume): StorageVolumeDescriptor? {
         val directory = volume.directory ?: return null
         val canonicalPath = directory.canonicalPath
         val state = volume.state
@@ -93,7 +93,7 @@ internal object StorageVolumeDiscovery {
         }
 
         // Reject a symlink mount root; traversal must begin at a real directory.
-        if (File(canonicalPath).canonicalFile != directory.absoluteFile.normalizePath()) {
+        if (Files.isSymbolicLink(directory.toPath())) {
             return null
         }
 
@@ -113,7 +113,4 @@ internal object StorageVolumeDiscovery {
             isPersistentIdentity = identity.isPersistent,
         )
     }
-
-    private fun File.normalizePath(): File =
-        runCatching { canonicalFile }.getOrDefault(absoluteFile)
 }
