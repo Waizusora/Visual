@@ -13,12 +13,13 @@ The CI Android job runs this task before assembling the debug APK.
 ### Current tested production logic
 
 - `StorageScanPolicy`: deterministic filtering for hidden entries, hidden ancestors, symbolic links, absolute/traversal paths, and protected Android directories.
+- `StorageTreeWalker`: filesystem traversal that prunes hidden/protected subtrees, emits regular files only, does not follow symbolic links, and counts inaccessible entries.
 - `Android/media` remains eligible for scanning.
 - The policy accepts both Unix and Windows path separators as relative separators.
 
 ### Scanner boundary
 
-`StorageScanPolicy` does not access the filesystem and does not determine whether an entry is a symlink or hidden. The future scanner must obtain those facts from the filesystem and pass them to this policy. Permission checks, volume discovery, descriptor acquisition, and scan recovery are tested with their respective implementations when those modules are introduced.
+`StorageScanPolicy` does not access the filesystem and does not determine whether an entry is a symlink or hidden. `StorageTreeWalker` obtains hidden and symlink information from the filesystem and applies the path policy during traversal. It does not follow symbolic links. Permission checks, volume discovery, descriptor acquisition, file-signature detection, and scan recovery remain separate responsibilities and will be tested with their implementations.
 
 ## Planned test coverage as implementation lands
 
