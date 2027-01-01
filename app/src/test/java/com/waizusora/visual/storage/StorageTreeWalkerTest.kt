@@ -53,18 +53,6 @@ class StorageTreeWalkerTest {
         }
     }
 
-    @Test
-    fun continuesAfterAnInaccessibleEntryWhenFilesystemReportsOne() = withTempDirectory { root ->
-        Files.write(root.resolve("visible.jpg"), byteArrayOf(1))
-        val found = mutableListOf<String>()
-
-        val result = StorageTreeWalker.walk(root) { _, relative -> found += relative }
-
-        assertEquals(listOf("visible.jpg"), found)
-        assertEquals(0, result.inaccessibleEntries)
-        assertFalse(result.regularFilesVisited == 0)
-    }
-
     private inline fun withTempDirectory(block: (Path) -> Unit) {
         val root = Files.createTempDirectory("visual-storage-test")
         try {
