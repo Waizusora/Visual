@@ -20,7 +20,6 @@ val buildRustAndroid by tasks.registering(Exec::class) {
     outputs.file(jniOutput.file("armeabi-v7a/libvisual_image_engine.so"))
     outputs.file(jniOutput.file("x86_64/libvisual_image_engine.so"))
 
-    environment("ANDROID_NDK_HOME", android.sdkDirectory.resolve("ndk/30.0.16248370").absolutePath)
     environment("CARGO_NDK_PLATFORM", "30")
     commandLine(
         "cargo", "ndk",
