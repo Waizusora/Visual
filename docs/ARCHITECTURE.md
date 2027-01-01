@@ -24,6 +24,16 @@
 - Legacy `READ_EXTERNAL_STORAGE` and `WRITE_EXTERNAL_STORAGE` permissions are not requested.
 - Scanner startup must remain gated until the state is `GRANTED`.
 
+## Storage volume discovery
+
+- `StorageVolumeDiscovery` enumerates Android shared-storage volumes through `StorageManager.storageVolumes` only after All Files Access is granted.
+- Primary internal storage uses the stable logical identity `primary`; non-primary volumes use their normalized filesystem UUID when available.
+- A non-primary volume without a UUID receives an explicitly session-scoped canonical-path identity. It must not be treated as a durable database identity across remounts.
+- Only mounted (`mounted`) and mounted read-only (`mounted_ro`) roots that exist, are directories, and are readable are exposed to the scanner.
+- Volume roots that are symbolic links are rejected. File traversal continues to reject symlinks at every descendant entry.
+- Discovery returns immutable snapshots. The scanner must call `isStillAvailable` before work and revalidate the volume/file descriptor while opening files.
+- A removed volume, revoked permission, or interrupted traversal marks that scan incomplete. It must never trigger deletion of previously indexed records.
+
 ## Module boundary
 
 - One Android Gradle module: `:app`.
